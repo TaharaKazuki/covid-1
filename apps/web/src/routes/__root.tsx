@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createRootRoute, HeadContent, Outlet, Scripts } from '@tanstack/react-router'
 import { useState } from 'react'
+import { Header } from '../components/Header'
 
 export const Route = createRootRoute({
   head: () => ({
@@ -24,6 +25,7 @@ function RootComponent() {
       </head>
       <body>
         <QueryClientProvider client={queryClient}>
+          <Header />
           <Outlet />
         </QueryClientProvider>
         <Scripts />

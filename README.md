@@ -55,4 +55,4 @@ bun run build         # webの本番ビルド
 
 ## 環境変数
 
-`.env.example` を参照。Neon(`DATABASE_URL`)とCloudflare、Gemini(`GEMINI_API_KEY`)の認証情報は未設定でもローカル起動とCIは動作します。
+`.env.example` を参照。Neon(`DATABASE_URL`)とCloudflare、Gemini(`GEMINI_API_KEY`)の認証情報は未設定でもローカル起動とCIは動作します。`DATABASE_URL` が未設定の場合、DBはPGlite(WASM版Postgres)にフォールバックします(開発時は `apps/api/.pglite/` に永続化、テストはインメモリ)。
