@@ -8,6 +8,9 @@ dist/
 .tanstack/
 .wrangler/
 
+# local database (PGlite)
+.pglite/
+
 # env
 .env
 .env.*
