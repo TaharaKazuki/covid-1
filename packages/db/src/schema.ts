@@ -83,15 +83,18 @@ export const summaries = pgTable('summaries', {
   articleId: integer('article_id')
     .notNull()
     .references(() => articles.id),
-  // Better Auth manages its own user tables (added in Phase 2); keep a plain text reference until then.
-  userId: text('user_id').notNull(),
+  userId: text('user_id')
+    .notNull()
+    .references(() => user.id, { onDelete: 'cascade' }),
   style: text('style').notNull(),
   content: text('content').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
 export const userPreferences = pgTable('user_preferences', {
-  userId: text('user_id').primaryKey(),
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
   style: text('style').notNull().default('concise'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })
