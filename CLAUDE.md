@@ -22,7 +22,8 @@ Bunモノレポ(workspaces)。パッケージマネージャ・ランタイム�
 - `apps/web` — TanStack Start(SSR)+ TanStack Query。ルートは `src/routes/` のファイルベース。`src/routeTree.gen.ts` は自動生成(手で編集しない。oxfmtの対象外)
 - `apps/api` — ElysiaJS。`src/app.ts` がアプリ本体で、`export type App` をEden Treatyがwebから型として参照する(`apps/web/src/lib/api.ts`)。APIの変更は自動的にwebの型に反映される。ローカルは `src/dev.ts`(Bun)、Cloudflare Workersは `src/worker.ts` がエントリ
 - `packages/db` — Drizzleスキーマ(`src/schema.ts`)と接続ファクトリ。`DATABASE_URL` があればNeon、無ければPGlite(WASM Postgres)にフォールバックし、PGlite時は起動時に `migrations/` を自動適用する。スキーマ変更時は `bun run --cwd packages/db db:generate` でマイグレーションを生成してコミットする(DB接続不要)。Neonへの適用は `db:migrate`(要 `DATABASE_URL`)
-- 認証はBetter Auth。`apps/api/src/auth.ts` でDrizzleアダプタと共に生成し、Elysiaの `/api/auth/*` で `auth.handler` に委譲する(プレフィックスを剥がさずRequestをそのまま渡すこと)。認証必須エンドポイントは `auth.api.getSession({ headers })` でセッション確認(例: `/me`)。web側は `better-auth/react` の `authClient`(`apps/web/src/lib/auth.ts`)
+- 認証はBetter Auth。`apps/api/src/auth.ts` でDrizzleアダプタと共に生成し、Elysiaの `/api/auth/*` で `auth.handler` に委譲する(プレフィックスを剥がさずRequestをそのまま渡すこと)。認証必須エンドポイントはルート定義に `{ requireSession: true }` を付けると `user` / `session` がコンテキストに入り、未ログインなら401で止まる(`app.ts` の `requireSession` マクロ。例: `/me`)。web側は `better-auth/react` の `authClient`(`apps/web/src/lib/auth.ts`)
+- APIのエンドポイントには `t.Object` でリクエスト/レスポンススキーマを付ける(Eden Treaty経由でweb側の型精度に直結する)。エラー形式は `apps/api/src/errors.ts` の `errors` プラグインが `{ error, message? }` に統一する(プラグイン内のライフサイクルはデフォルトでlocalなので `as: 'global'` が必要)。ただし `/api/auth/*` の本文はBetter Authが持つため統一対象外。OpenAPIは `/openapi`(UI)と `/openapi/json`
 - `packages/llm` — LLMアダプタ層。`summarize(input)` インターフェースにプロバイダ(Gemini / Workers AI / Ollama / fake)を差し込む設計。実装は `LLM_PROVIDER` 環境変数で切り替え
 
 ## 規約・進め方
