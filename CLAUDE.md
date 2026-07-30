@@ -10,8 +10,9 @@ bun run dev:api       # API起動(http://localhost:3000)
 bun run dev:web       # Web起動(http://localhost:5173)
 bun run lint          # oxlint
 bun run format        # oxfmt(format:check で検査のみ)
-bun run typecheck     # tsc --noEmit(全ワークスペース)
-bun run test          # vitest(apps/api)
+bun run typecheck     # tsc --noEmit(全ワークスペース + e2e)
+bun run test          # vitest(apps/api + apps/web)
+bun run test:e2e      # Playwright(サーバーは自動起動。要 bunx playwright install chromium)
 bun run build         # webの本番ビルド(SSR含む)
 ```
 
@@ -32,3 +33,5 @@ Bunモノレポ(workspaces)。パッケージマネージャ・ランタイム�
 - featureブランチ(例: `feature/1-monorepo-foundation`)で作業し、PR本文に `Refs #2` でIssueと紐付ける
 - フェーズ順(基盤 → 認証 → ニュース取得 → サマライズ → 音声化)はIssue #2を正とする
 - Neon / Cloudflare / Geminiの認証情報は未設定でもローカル起動とCIが通ることを維持する
+- テストは `apps/api/test`(Vitest)、`apps/web/test`(Vitest + Testing Library、jsdom)、`e2e/`(Playwright)の3層。CIはジョブを分割して並列実行する(`.github/workflows/ci.yml`、共通セットアップは `.github/actions/setup`)
+- E2Eでフォームを操作する前に `e2e/helpers.ts` の `gotoHydrated()` でハイドレーション完了を待つ。待たないと入力がDOMには入るがReactのstateに届かず(制御コンポーネントが空値を送信する)、送信ボタンもネイティブフォーム送信になってページが再読み込みされる
