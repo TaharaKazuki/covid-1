@@ -2,6 +2,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createRootRoute, HeadContent, Outlet, Scripts } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Header } from '../components/Header'
+import { fetchSession, type SessionUser } from '../lib/session'
+
+export interface RouterContext {
+  user: SessionUser | null
+}
 
 export const Route = createRootRoute({
   head: () => ({
@@ -12,6 +17,10 @@ export const Route = createRootRoute({
       { name: 'description', content: '自分好みの口調で毎朝ニュースを読んで・聴けるサイト' },
     ],
   }),
+  // Runs during SSR and on every navigation, so child routes can guard on
+  // context.user in their own beforeLoad. router.invalidate() after
+  // sign-in / sign-out refreshes it.
+  beforeLoad: async (): Promise<RouterContext> => ({ user: await fetchSession() }),
   component: RootComponent,
 })
 
