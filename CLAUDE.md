@@ -19,7 +19,7 @@ bun run build         # webの本番ビルド(SSR含む)
 
 Bunモノレポ(workspaces)。パッケージマネージャ・ランタイムともにBunを使う(npm/yarnは使わない)。
 
-- `apps/web` — TanStack Start(SSR)+ TanStack Query。ルートは `src/routes/` のファイルベース。`src/routeTree.gen.ts` は自動生成(手で編集しない。oxfmtの対象外)
+- `apps/web` — TanStack Start(SSR)+ TanStack Query。ルートは `src/routes/` のファイルベース。`src/routeTree.gen.ts` は自動生成(手で編集しない。oxfmtの対象外)。404とエラー画面は `src/components/ErrorStates.tsx` を `router.tsx` の `defaultNotFoundComponent` / `defaultErrorComponent` に登録している(ルートルートの `errorComponent` はroot自身のエラーしか捕まえないため)。セッションはSSR時に `src/lib/session.ts` で解決してルートルートの `context.user` に載せる。認証必須ルートは `beforeLoad` で `context.user` を見て `/login` にリダイレクトする(例: `src/routes/mypage.tsx`)
 - `apps/api` — ElysiaJS。`src/app.ts` がアプリ本体で、`export type App` をEden Treatyがwebから型として参照する(`apps/web/src/lib/api.ts`)。APIの変更は自動的にwebの型に反映される。ローカルは `src/dev.ts`(Bun)、Cloudflare Workersは `src/worker.ts` がエントリ
 - `packages/db` — Drizzleスキーマ(`src/schema.ts`)と接続ファクトリ。`DATABASE_URL` があればNeon、無ければPGlite(WASM Postgres)にフォールバックし、PGlite時は起動時に `migrations/` を自動適用する。スキーマ変更時は `bun run --cwd packages/db db:generate` でマイグレーションを生成してコミットする(DB接続不要)。Neonへの適用は `db:migrate`(要 `DATABASE_URL`)
 - 認証はBetter Auth。`apps/api/src/auth.ts` でDrizzleアダプタと共に生成し、Elysiaの `/api/auth/*` で `auth.handler` に委譲する(プレフィックスを剥がさずRequestをそのまま渡すこと)。認証必須エンドポイントは `auth.api.getSession({ headers })` でセッション確認(例: `/me`)。web側は `better-auth/react` の `authClient`(`apps/web/src/lib/auth.ts`)
@@ -28,6 +28,7 @@ Bunモノレポ(workspaces)。パッケージマネージャ・ランタイム�
 ## 規約・進め方
 
 - Lint/Formatはoxlintとoxfmtのみ(ESLint/Prettierは導入しない)。スタイルは `.oxfmtrc.json` に従う
+- スタイルはCSS Modules(`*.module.css`)。インライン `style` 属性は使わない。デザイントークン(色・余白・幅)は `apps/web/src/styles/global.css` のCSS変数に置き、共通のページ枠は `styles/page.module.css` を使う。グローバルCSSは `__root.tsx` で `?url` importして `head.links` に載せる(SSRのheadに `<link>` を出すため。通常importだとハイドレーション後に適用されて初回描画が素のHTMLになる)
 - featureブランチ(例: `feature/1-monorepo-foundation`)で作業し、PR本文に `Refs #2` でIssueと紐付ける
 - フェーズ順(基盤 → 認証 → ニュース取得 → サマライズ → 音声化)はIssue #2を正とする
 - Neon / Cloudflare / Geminiの認証情報は未設定でもローカル起動とCIが通ることを維持する

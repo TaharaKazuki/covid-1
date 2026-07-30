@@ -1,4 +1,6 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
+import pageStyles from '../styles/page.module.css'
+import styles from './mypage.module.css'
 
 /**
  * The first login-required route, and the reference for how to guard one:
@@ -19,15 +21,15 @@ function MyPage() {
   const { user } = Route.useRouteContext()
 
   return (
-    <main style={{ maxWidth: 640, margin: '4rem auto', padding: '0 1rem' }}>
+    <main className={pageStyles.page}>
       <h1>マイページ</h1>
-      <dl>
+      <dl className={styles.details}>
         <dt>名前</dt>
         <dd>{user?.name}</dd>
         <dt>メールアドレス</dt>
         <dd>{user?.email}</dd>
       </dl>
-      <p>口調の設定はPhase 4で追加します。</p>
+      <p className={pageStyles.lead}>口調の設定はPhase 4で追加します。</p>
     </main>
   )
 }
