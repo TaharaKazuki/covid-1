@@ -1,3 +1,10 @@
 {
-  "cSpell.words": ["elysiajs"]
+  "cSpell.words": ["elysiajs"],
+
+  // typescript-plugin-css-modules is a TypeScript language service plugin, so
+  // the editor must run the workspace TypeScript rather than its bundled copy.
+  // Without this, hovering a CSS module class shows `string` instead of the
+  // actual CSS, and go-to-definition lands on a type instead of the .module.css.
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true
 }

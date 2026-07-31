@@ -46,6 +46,16 @@ jobs:
       - uses: ./.github/actions/setup
       - run: bun run build
 
+      # The build regenerates routeTree.gen.ts. If the result differs from what
+      # was committed, a route was added or renamed without committing the
+      # regenerated file, and typecheck would be validating a stale route tree.
+      - name: Check generated files are up to date
+        run: |
+          if ! git diff --exit-code -- 'apps/web/src/routeTree.gen.ts'; then
+            echo "::error::routeTree.gen.ts is out of date. Run 'bun run build' and commit the result."
+            exit 1
+          fi
+
   e2e:
     name: E2E
     runs-on: ubuntu-latest

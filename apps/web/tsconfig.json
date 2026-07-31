@@ -7,7 +7,18 @@
     "skipLibCheck": true,
     "noEmit": true,
     "jsx": "react-jsx",
-    "types": ["vite/client"]
+    "types": ["vite/client"],
+    // Editor-only (tsc CLI ignores language service plugins): hovering a class
+    // shows the actual CSS declarations, and go-to-definition jumps to the rule
+    // in the .module.css instead of a type.
+    "plugins": [
+      {
+        "name": "typescript-plugin-css-modules",
+        "options": {
+          "goToDefinition": true
+        }
+      }
+    ]
   },
   "include": ["src", "test", "vite.config.ts", "vitest.config.ts"]
 }

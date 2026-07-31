@@ -34,6 +34,8 @@ Bunモノレポ(workspaces)。パッケージマネージャ・ランタイム�
 
 - Lint/Formatはoxlintとoxfmtのみ(ESLint/Prettierは導入しない)。ルールは `.oxlintrc.json`、スタイルは `.oxfmtrc.json` に従う。`react-perf` プラグインは意図的に無効(インライン `style` とインラインハンドラを大量に警告するため)
 - スタイルはCSS Modules(`*.module.css`)。インライン `style` 属性は使わない。デザイントークン(色・余白・幅)は `apps/web/src/styles/global.css` のCSS変数に置き、共通のページ枠は `styles/page.module.css` を使う。グローバルCSSは `__root.tsx` で `?url` importして `head.links` に載せる(SSRのheadに `<link>` を出すため。通常importだとハイドレーション後に適用されて初回描画が素のHTMLになる)
+- CSS Modulesのエディタ支援は `typescript-plugin-css-modules`(`apps/web/tsconfig.json` の `compilerOptions.plugins`)。**Cmd+Clickで `.module.css` の該当ルールに飛べる**(`goToDefinition` を明示的に有効化。source mapでCSSのルールと同じ行に宣言を並べる仕組み)。クラス名の補完が効き、タイポもエディタ上で型エラーになる。**ホバーではCSSのプロパティは見えない** — プラグインが生成する宣言は `'main': string` だけでCSSの内容を持たないため。中身を見たいときはCmd+Clickで飛ぶ
+- 上記はTypeScriptのlanguage serviceプラグインなので **`tsc` CLI は読み込まない** — CIではクラス名のタイポを検出できない点に注意。有効にするにはエディタがワークスペース版TypeScriptを使う必要があり、`.vscode/settings.json` の `typescript.tsdk` で指定している。物理の `*.module.css.d.ts` を置くとプラグインのvirtual宣言を上書きしてジャンプが効かなくなるため、生成しない
 - commit前に `.githooks/pre-commit` が lint と format:check を実行する(`core.hooksPath` はpostinstallで設定。緊急時は `--no-verify`)
 - 環境変数はリポジトリ直下の `.env` 1ファイルに集約する。`apps/api` は cwd が異なるため `--env-file=../../.env` で明示的に読み、`apps/web` は `vite.config.ts` の `envDir` で参照する。`.env` の空値は「未設定」として扱う(`??` ではなく `||` を使う)
 - featureブランチ(例: `feature/1-monorepo-foundation`)で作業し、PR本文に `Refs #2` でIssueと紐付ける
