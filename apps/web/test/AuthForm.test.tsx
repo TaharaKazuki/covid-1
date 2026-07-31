@@ -49,7 +49,9 @@ describe('AuthForm', () => {
 
   it('disables the button and swaps the label while submitting', async () => {
     const user = userEvent.setup()
-    let release: (value: string | null) => void = () => {}
+    // Definite assignment rather than a throwaway initial function: the Promise
+    // executor runs synchronously, so `release` is always assigned before use.
+    let release!: (value: string | null) => void
     const pending = new Promise<string | null>((resolve) => {
       release = resolve
     })
@@ -68,7 +70,7 @@ describe('AuthForm', () => {
 
   it('does not submit the form natively', async () => {
     const user = userEvent.setup()
-    const onSubmit = vi.fn(async () => null)
+    const onSubmit = vi.fn<() => Promise<string | null>>(async () => null)
     render(<Harness onSubmit={onSubmit} />)
 
     await user.type(screen.getByLabelText('メールアドレス'), 'a@example.com')
@@ -81,7 +83,7 @@ describe('AuthForm', () => {
 describe('TextField', () => {
   it('marks the input required and wires the label', async () => {
     const user = userEvent.setup()
-    const onChange = vi.fn()
+    const onChange = vi.fn<(value: string) => void>()
     render(<TextField label="名前" value="" onChange={onChange} />)
 
     const input = screen.getByLabelText('名前') as HTMLInputElement
