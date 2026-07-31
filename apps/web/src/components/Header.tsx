@@ -1,13 +1,16 @@
-import { Link, useRouter } from '@tanstack/react-router'
+import { Link, useRouteContext, useRouter } from '@tanstack/react-router'
 import { authClient } from '../lib/auth'
 
 export function Header() {
   const router = useRouter()
-  const { data: session, isPending } = authClient.useSession()
+  // Resolved during SSR by the root route's beforeLoad, so the very first HTML
+  // already has the right links — no post-hydration flash.
+  const { user } = useRouteContext({ from: '__root__' })
 
   async function handleSignOut() {
     await authClient.signOut()
-    router.navigate({ to: '/' })
+    await router.invalidate()
+    await router.navigate({ to: '/' })
   }
 
   return (
@@ -24,9 +27,9 @@ export function Header() {
         News Summary
       </Link>
       <nav style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-        {isPending ? null : session ? (
+        {user ? (
           <>
-            <span>{session.user.name}</span>
+            <Link to="/mypage">{user.name}</Link>
             <button type="button" onClick={handleSignOut}>
               ログアウト
             </button>
