@@ -28,7 +28,8 @@ export async function createPgliteDb(dataDir?: string) {
  */
 export async function createDb(env: { DATABASE_URL?: string; PGLITE_DATA_DIR?: string }) {
   if (env.DATABASE_URL) return createNeonDb(env.DATABASE_URL)
-  return createPgliteDb(env.PGLITE_DATA_DIR)
+  // Empty string (a blank key in .env) means "unset", not "in-memory".
+  return createPgliteDb(env.PGLITE_DATA_DIR || undefined)
 }
 
 export type Db = Awaited<ReturnType<typeof createDb>>
