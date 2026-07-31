@@ -77,13 +77,22 @@ describe('user cascade delete', () => {
   it('rejects a summary for a user that does not exist', async () => {
     const [article] = await db.select().from(schema.articles).limit(1)
 
-    await expect(
-      db.insert(schema.summaries).values({
+    const error = await db
+      .insert(schema.summaries)
+      .values({
         articleId: article!.id,
         userId: 'no-such-user',
         style: 'concise',
         content: 'ダミー要約',
-      }),
-    ).rejects.toThrow()
+      })
+      .then(() => null)
+      .catch((e: Error & { cause?: Error }) => e)
+
+    // Drizzle wraps the driver error as "Failed query: ..."; the constraint name
+    // only appears on the cause. Asserting on it proves the foreign key fired,
+    // rather than just "something went wrong".
+    expect(error?.cause?.message).toMatch(
+      /violates foreign key constraint "summaries_user_id_user_id_fk"/,
+    )
   })
 })
