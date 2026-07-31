@@ -1,6 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import pageStyles from '../../styles/page.module.css'
-import styles from './mypage.module.css'
+import { LEAD, PAGE } from '../../styles/page'
 
 /**
  * Login-required. The guard lives in the parent `_authed` layout route, so
@@ -14,15 +13,15 @@ function MyPage() {
   const { user } = Route.useRouteContext()
 
   return (
-    <main className={pageStyles.page}>
+    <main className={PAGE}>
       <h1>マイページ</h1>
-      <dl className={styles.details}>
-        <dt>名前</dt>
+      <dl className="my-6 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
+        <dt className="text-ink-muted">名前</dt>
         <dd>{user?.name}</dd>
-        <dt>メールアドレス</dt>
+        <dt className="text-ink-muted">メールアドレス</dt>
         <dd>{user?.email}</dd>
       </dl>
-      <p className={pageStyles.lead}>口調の設定はPhase 4で追加します。</p>
+      <p className={LEAD}>口調の設定はPhase 4で追加します。</p>
     </main>
   )
 }

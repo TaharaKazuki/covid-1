@@ -1,6 +1,5 @@
 import { Link, useRouteContext, useRouter } from '@tanstack/react-router'
 import { authClient } from '../lib/auth'
-import styles from './Header.module.css'
 
 export function Header() {
   const router = useRouter()
@@ -15,11 +14,11 @@ export function Header() {
   }
 
   return (
-    <header className={styles.header}>
-      <Link to="/" className={styles.brand}>
+    <header className="flex items-center justify-between border-b border-hairline px-4 py-3">
+      <Link to="/" className="font-bold text-inherit no-underline">
         News Summary
       </Link>
-      <nav className={styles.nav}>
+      <nav className="flex items-center gap-3">
         {user ? (
           <>
             <Link to="/mypage">{user.name}</Link>

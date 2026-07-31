@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import styles from './AuthForm.module.css'
 
 /**
  * Shared shell for the login / signup forms, which were otherwise
@@ -33,12 +32,16 @@ export function AuthForm({ title, submitLabel, pendingLabel, onSubmit, children 
   }
 
   return (
-    <main className={styles.main}>
+    <main className="mx-auto my-12 max-w-form px-4">
       <h1>{title}</h1>
-      <form onSubmit={handleSubmit} className={styles.form}>
+      <form onSubmit={handleSubmit} className="mt-4 grid gap-3">
         {children}
-        {error ? <p className={styles.error}>{error}</p> : null}
-        <button type="submit" className={styles.submit} disabled={submitting}>
+        {error ? <p className="text-danger">{error}</p> : null}
+        <button
+          type="submit"
+          className="cursor-pointer rounded-sm border border-hairline px-4 py-2 disabled:cursor-progress disabled:opacity-60"
+          disabled={submitting}
+        >
           {submitting ? pendingLabel : submitLabel}
         </button>
       </form>
@@ -64,7 +67,7 @@ export function TextField({
   autoComplete,
 }: TextFieldProps) {
   return (
-    <label className={styles.field}>
+    <label className="grid gap-1">
       {label}
       <input
         type={type}
@@ -73,7 +76,7 @@ export function TextField({
         required
         minLength={minLength}
         autoComplete={autoComplete}
-        className={styles.input}
+        className="w-full rounded-sm border border-hairline p-2"
       />
     </label>
   )
