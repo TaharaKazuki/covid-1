@@ -1,0 +1,11 @@
+/* Shared page container, used by the content routes and the error states. */
+.page {
+  max-width: var(--width-page);
+  margin: var(--space-16) auto;
+  padding: 0 var(--space-4);
+}
+
+.lead {
+  color: var(--color-text-muted);
+  margin-top: var(--space-2);
+}

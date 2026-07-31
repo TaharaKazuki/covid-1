@@ -1,0 +1,7 @@
+/* Dev-only error detail. */
+.detail {
+  white-space: pre-wrap;
+  color: var(--color-danger);
+  margin: var(--space-4) 0;
+  font-size: 0.85rem;
+}
