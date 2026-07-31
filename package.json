@@ -7,6 +7,10 @@
   ],
   "type": "module",
   "scripts": {
+    "postinstall": "bun run scripts/setup-env.ts && bun run scripts/setup-hooks.ts",
+    "setup:env": "bun run scripts/setup-env.ts",
+    "setup:hooks": "bun run scripts/setup-hooks.ts",
+    "dev": "bun run scripts/dev.ts",
     "dev:api": "bun run --cwd apps/api dev",
     "dev:web": "bun run --cwd apps/web dev",
     "build": "bun run --cwd apps/web build",
