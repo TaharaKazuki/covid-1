@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import styles from './AuthForm.module.css'
+import * as styles from './AuthForm.css'
 
 /**
  * Shared shell for the login / signup forms, which were otherwise

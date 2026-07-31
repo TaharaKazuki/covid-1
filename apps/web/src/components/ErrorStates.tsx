@@ -1,6 +1,6 @@
 import { Link, type ErrorComponentProps } from '@tanstack/react-router'
-import pageStyles from '../styles/page.module.css'
-import styles from './ErrorStates.module.css'
+import * as pageStyles from '../styles/page.css'
+import * as styles from './ErrorStates.css'
 
 /**
  * Registered as the router-level defaults in router.tsx rather than on the root

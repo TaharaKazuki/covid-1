@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { api } from '../lib/api'
-import pageStyles from '../styles/page.module.css'
+import * as pageStyles from '../styles/page.css'
 
 export const Route = createFileRoute('/')({
   component: Home,

@@ -1,6 +1,6 @@
 import { Link, useRouteContext, useRouter } from '@tanstack/react-router'
 import { authClient } from '../lib/auth'
-import styles from './Header.module.css'
+import * as styles from './Header.css'
 
 export function Header() {
   const router = useRouter()

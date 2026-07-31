@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
-import pageStyles from '../../styles/page.module.css'
-import styles from './mypage.module.css'
+import * as pageStyles from '../../styles/page.css'
+import * as styles from './mypage.css'
 
 /**
  * Login-required. The guard lives in the parent `_authed` layout route, so

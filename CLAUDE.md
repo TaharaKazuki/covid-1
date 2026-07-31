@@ -33,7 +33,9 @@ Bunモノレポ(workspaces)。パッケージマネージャ・ランタイム�
 ## 規約・進め方
 
 - Lint/Formatはoxlintとoxfmtのみ(ESLint/Prettierは導入しない)。ルールは `.oxlintrc.json`、スタイルは `.oxfmtrc.json` に従う。`react-perf` プラグインは意図的に無効(インライン `style` とインラインハンドラを大量に警告するため)
-- スタイルはCSS Modules(`*.module.css`)。インライン `style` 属性は使わない。デザイントークン(色・余白・幅)は `apps/web/src/styles/global.css` のCSS変数に置き、共通のページ枠は `styles/page.module.css` を使う。グローバルCSSは `__root.tsx` で `?url` importして `head.links` に載せる(SSRのheadに `<link>` を出すため。通常importだとハイドレーション後に適用されて初回描画が素のHTMLになる)
+- スタイルはvanilla-extract(`*.css.ts`)。インライン `style` 属性は使わない。デザイントークンは `apps/web/src/styles/theme.css.ts` の `vars`(`createGlobalTheme`)を参照し、素の値を直接書かない。共通のページ枠は `styles/page.css.ts`、リセットと要素既定は `styles/global.css.ts`(`__root.tsx` で副作用importする)。コンポーネント固有のスタイルは同じ場所に `Xxx.css.ts` を置く
+- `*.css.ts` は `import * as styles from './Xxx.css'` で読む(名前付きexportのため。default exportではない)。存在しないクラス名やトークンはコンパイルエラーになる — CSS Modulesではタイポがtypecheck / lint / buildを素通りしていたのが移行の動機(#24)
+- vanilla-extractのViteプラグインは `vite.config.ts` と `vitest.config.ts` の**両方**に必要(テスト側に無いと `*.css.ts` のimportが解決できない)。プラグイン配列では他より先に置く
 - commit前に `.githooks/pre-commit` が lint と format:check を実行する(`core.hooksPath` はpostinstallで設定。緊急時は `--no-verify`)
 - 環境変数はリポジトリ直下の `.env` 1ファイルに集約する。`apps/api` は cwd が異なるため `--env-file=../../.env` で明示的に読み、`apps/web` は `vite.config.ts` の `envDir` で参照する。`.env` の空値は「未設定」として扱う(`??` ではなく `||` を使う)
 - featureブランチ(例: `feature/1-monorepo-foundation`)で作業し、PR本文に `Refs #2` でIssueと紐付ける
