@@ -1,0 +1,55 @@
+name: Docs
+
+# Publishes the OpenAPI reference to GitHub Pages.
+#
+# Separate from ci.yml because it deploys: it needs write permissions and the
+# github-pages environment, and neither belongs on a workflow that runs for
+# every pull request from anywhere.
+on:
+  push:
+    branches: [main]
+    # Only when something that can change the document changes.
+    paths:
+      - 'apps/api/**'
+      - 'packages/contracts/**'
+      - '.github/workflows/docs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Pages allows one deployment at a time; queue rather than cancel so a merge
+# train does not drop the newest document.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: bun run docs
+      - uses: actions/configure-pages@v5
+        # Turns Pages on the first time this runs, so the repository needs no
+        # manual setup.
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs-dist
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
