@@ -9,23 +9,29 @@ function Harness({ onSubmit }: { onSubmit: () => Promise<string | null> }) {
   const [value, setValue] = useState('')
 
   return (
-    <AuthForm
-      title="ログイン"
-      submitLabel="ログイン"
-      pendingLabel="ログイン中…"
-      onSubmit={onSubmit}
-    >
+    <AuthForm submitLabel="ログイン" pendingLabel="ログイン中…" onSubmit={onSubmit}>
       <TextField label="メールアドレス" type="email" value={value} onChange={setValue} />
     </AuthForm>
   )
 }
 
 describe('AuthForm', () => {
-  it('renders the title and the submit label', () => {
+  // The heading now lives in AuthLayout (the ログイン / 新規登録 tabs), so the
+  // form itself only owns the fields and the submit button.
+  it('renders the submit label', () => {
     render(<Harness onSubmit={async () => null} />)
 
-    expect(screen.getByRole('heading', { name: 'ログイン' })).toBeDefined()
     expect(screen.getByRole('button', { name: 'ログイン' })).toBeDefined()
+  })
+
+  it('surfaces the error message to assistive tech', async () => {
+    const user = userEvent.setup()
+    render(<Harness onSubmit={async () => '失敗しました'} />)
+
+    await user.type(screen.getByLabelText('メールアドレス'), 'a@example.com')
+    await user.click(screen.getByRole('button', { name: 'ログイン' }))
+
+    expect(await screen.findByRole('alert')).toBeDefined()
   })
 
   it('shows the message returned by onSubmit', async () => {

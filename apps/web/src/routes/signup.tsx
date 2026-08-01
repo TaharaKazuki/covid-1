@@ -2,6 +2,7 @@ import { createFileRoute, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import { AuthForm, TextField } from '../components/AuthForm'
+import { AuthLayout } from '../components/AuthLayout'
 import { authClient } from '../lib/auth'
 
 export const Route = createFileRoute('/signup')({
@@ -25,28 +26,33 @@ function SignupPage() {
   }
 
   return (
-    <AuthForm
-      title="新規登録"
-      submitLabel="登録する"
-      pendingLabel="登録中…"
-      onSubmit={handleSubmit}
-    >
-      <TextField label="名前" value={name} onChange={setName} autoComplete="name" />
-      <TextField
-        label="メールアドレス"
-        type="email"
-        value={email}
-        onChange={setEmail}
-        autoComplete="email"
-      />
-      <TextField
-        label="パスワード(8文字以上)"
-        type="password"
-        value={password}
-        onChange={setPassword}
-        minLength={8}
-        autoComplete="new-password"
-      />
-    </AuthForm>
+    <AuthLayout tab="signup">
+      <AuthForm submitLabel="登録する" pendingLabel="登録中…" onSubmit={handleSubmit}>
+        <TextField
+          label="名前"
+          value={name}
+          onChange={setName}
+          autoComplete="name"
+          placeholder="山田 太郎"
+        />
+        <TextField
+          label="メールアドレス"
+          type="email"
+          value={email}
+          onChange={setEmail}
+          autoComplete="email"
+          placeholder="you@example.com"
+        />
+        <TextField
+          label="パスワード(8文字以上)"
+          type="password"
+          value={password}
+          onChange={setPassword}
+          minLength={8}
+          autoComplete="new-password"
+          placeholder="••••••••"
+        />
+      </AuthForm>
+    </AuthLayout>
   )
 }

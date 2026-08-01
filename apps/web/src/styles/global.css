@@ -1,56 +1,96 @@
 @import 'tailwindcss';
 
 /*
- * Design tokens. Tailwind v4 is configured in CSS, not a JS config file:
- * every entry here becomes both a CSS custom property and a utility
- * (`--color-ink` -> `text-ink` / `bg-ink`, `--container-page` -> `max-w-page`).
- *
- * Values carried over unchanged from the CSS Modules setup so the migration
- * does not alter the look. Names avoid colliding with Tailwind's own palette
- * (`text`/`bg`/`border` are utility prefixes, so the colours are named after
- * what they are rather than where they are used).
+ * Dark mode is driven by a class on <html>, not only the OS setting, because
+ * the design offers an explicit ライト / ダーク / 自動 switch. `.dark` is put on
+ * the root by the inline script in __root.tsx before first paint.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design tokens from the Claude Design project (News Summary Designs).
+ * Colours are semantic — `--color-canvas`, not `--color-teal-700` — because
+ * every one of them takes a different value in dark mode, which is what the
+ * `.dark` block below overrides. Utilities compile to `var(--color-canvas)`,
+ * so the override applies without any `dark:` variant at the call site.
  */
 @theme {
-  --color-ink: #1a1a1a;
-  --color-ink-muted: #5c5c5c;
+  --color-canvas: #fafdfc;
   --color-surface: #ffffff;
-  --color-hairline: #dddddd;
-  --color-link: #1d4ed8;
-  --color-danger: #c62828;
+  --color-surface-sunken: #e9f2ee;
+  --color-ink: #122b25;
+  --color-ink-muted: #51685f;
+  --color-ink-subtle: #6e857b;
+  --color-accent: #0f766e;
+  --color-on-accent: #fafdfc;
+  --color-hairline: #d5e5df;
+  --color-hairline-strong: #bcd3ca;
 
-  /* `max-w-*` reads the --container-* namespace in v4, not --width-*. */
-  --container-page: 40rem;
-  --container-form: 22.5rem;
+  /* Fixed across themes: the dark editorial panel on the auth screens. */
+  --color-panel: #0f1e1b;
+  --color-panel-ink: #eaf5f1;
+  --color-panel-ink-muted: #a4c2b8;
+  --color-panel-ink-subtle: #8aa79d;
 
-  --font-body: system-ui, -apple-system, 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
+  /* Equaliser bars and category accents. */
+  --color-wave-1: #3fd0b6;
+  --color-wave-2: #dcae66;
+  --color-wave-3: #dd8fa3;
+  --color-wave-4: #a3aeea;
+
+  --font-display: 'Shippori Mincho', serif;
+  --font-body: 'Noto Sans JP', system-ui, sans-serif;
+
+  --radius-pill: 999px;
+
+  --container-page: 75rem;
+  --container-form: 26rem;
 }
 
 /*
- * Tailwind's preflight already handles the reset (box-sizing, margins,
- * `font: inherit` on form controls). These rules only restore the few element
- * defaults the old stylesheet set that preflight deliberately strips, so the
- * pages look the same as before this migration.
+ * Dark theme. Redefining the same custom properties under `.dark` re-points
+ * every utility that references them — no duplicated class lists.
  */
+.dark {
+  --color-canvas: #0f1e1b;
+  --color-surface: #1c332d;
+  --color-surface-sunken: #16292440;
+  --color-ink: #eaf5f1;
+  --color-ink-muted: #a4c2b8;
+  --color-ink-subtle: #8aa79d;
+  --color-accent: #3fd0b6;
+  --color-on-accent: #0f1e1b;
+  --color-hairline: #29453e;
+  --color-hairline-strong: #3a5a52;
+}
+
 @layer base {
+  html {
+    /* Keeps form controls and scrollbars in step with the chosen theme. */
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
   body {
     font-family: var(--font-body);
     color: var(--color-ink);
-    background-color: var(--color-surface);
-    line-height: 1.6;
+    background-color: var(--color-canvas);
+    line-height: 1.9;
     -webkit-font-smoothing: antialiased;
   }
 
   h1,
   h2,
   h3 {
-    line-height: 1.25;
-  }
-
-  h1 {
-    font-size: 1.5rem;
+    font-family: var(--font-display);
+    line-height: 1.4;
+    letter-spacing: 0.02em;
   }
 
   a {
-    color: var(--color-link);
+    color: inherit;
   }
 }

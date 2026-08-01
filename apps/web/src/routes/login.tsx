@@ -2,6 +2,7 @@ import { createFileRoute, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import { AuthForm, TextField } from '../components/AuthForm'
+import { AuthLayout } from '../components/AuthLayout'
 import { authClient } from '../lib/auth'
 
 export const Route = createFileRoute('/login')({
@@ -29,26 +30,25 @@ function LoginPage() {
   }
 
   return (
-    <AuthForm
-      title="ログイン"
-      submitLabel="ログイン"
-      pendingLabel="ログイン中…"
-      onSubmit={handleSubmit}
-    >
-      <TextField
-        label="メールアドレス"
-        type="email"
-        value={email}
-        onChange={setEmail}
-        autoComplete="email"
-      />
-      <TextField
-        label="パスワード"
-        type="password"
-        value={password}
-        onChange={setPassword}
-        autoComplete="current-password"
-      />
-    </AuthForm>
+    <AuthLayout tab="login">
+      <AuthForm submitLabel="ログイン" pendingLabel="ログイン中…" onSubmit={handleSubmit}>
+        <TextField
+          label="メールアドレス"
+          type="email"
+          value={email}
+          onChange={setEmail}
+          autoComplete="email"
+          placeholder="you@example.com"
+        />
+        <TextField
+          label="パスワード"
+          type="password"
+          value={password}
+          onChange={setPassword}
+          autoComplete="current-password"
+          placeholder="••••••••"
+        />
+      </AuthForm>
+    </AuthLayout>
   )
 }
