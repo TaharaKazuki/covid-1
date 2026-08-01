@@ -1,10 +1,9 @@
-import { PASSWORD_RULES } from '@app/contracts'
+import { signUpBody, type SignUpBody } from '@app/contracts'
 import { createFileRoute, useRouter } from '@tanstack/react-router'
 
 import { AuthForm, TextField } from '../components/AuthForm'
 import { AuthLayout } from '../components/AuthLayout'
 import { authClient } from '../lib/auth'
-import { signupSchema, type SignupValues } from '../lib/authSchemas'
 
 export const Route = createFileRoute('/signup')({
   component: SignupPage,
@@ -13,7 +12,7 @@ export const Route = createFileRoute('/signup')({
 function SignupPage() {
   const router = useRouter()
 
-  async function handleSubmit(values: SignupValues) {
+  async function handleSubmit(values: SignUpBody) {
     const { error } = await authClient.signUp.email(values)
     if (error) return error.message ?? '登録に失敗しました'
 
@@ -26,27 +25,27 @@ function SignupPage() {
   return (
     <AuthLayout tab="signup">
       <AuthForm
-        schema={signupSchema}
+        schema={signUpBody}
         submitLabel="登録する"
         pendingLabel="登録中…"
         onSubmit={handleSubmit}
       >
-        <TextField<SignupValues>
+        <TextField<SignUpBody>
           name="name"
           label="名前"
           autoComplete="name"
           placeholder="山田 太郎"
         />
-        <TextField<SignupValues>
+        <TextField<SignUpBody>
           name="email"
           label="メールアドレス"
           type="email"
           autoComplete="email"
           placeholder="you@example.com"
         />
-        <TextField<SignupValues>
+        <TextField<SignUpBody>
           name="password"
-          label={`パスワード(${PASSWORD_RULES.minLength}文字以上)`}
+          label="パスワード(8文字以上)"
           type="password"
           autoComplete="new-password"
           placeholder="••••••••"

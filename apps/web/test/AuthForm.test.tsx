@@ -1,27 +1,21 @@
-import { PASSWORD_RULES } from '@app/contracts'
+import { signInBody, signUpBody, type SignInBody, type SignUpBody } from '@app/contracts'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
 import { AuthForm, TextField } from '../src/components/AuthForm'
-import {
-  loginSchema,
-  signupSchema,
-  type LoginValues,
-  type SignupValues,
-} from '../src/lib/authSchemas'
 
 /** The login form as the route assembles it, so the real schema is under test. */
-function LoginHarness({ onSubmit }: { onSubmit: (values: LoginValues) => Promise<string | null> }) {
+function LoginHarness({ onSubmit }: { onSubmit: (values: SignInBody) => Promise<string | null> }) {
   return (
     <AuthForm
-      schema={loginSchema}
+      schema={signInBody}
       submitLabel="ログイン"
       pendingLabel="ログイン中…"
       onSubmit={onSubmit}
     >
-      <TextField<LoginValues> name="email" label="メールアドレス" type="email" />
-      <TextField<LoginValues> name="password" label="パスワード" type="password" />
+      <TextField<SignInBody> name="email" label="メールアドレス" type="email" />
+      <TextField<SignInBody> name="password" label="パスワード" type="password" />
     </AuthForm>
   )
 }
@@ -32,22 +26,20 @@ async function fillValid(user: ReturnType<typeof userEvent.setup>) {
 }
 
 /*
- * Signup, whose password lengths and messages both derive from PASSWORD_RULES —
- * the same export that configures Better Auth. apps/api/test/auth.test.ts
- * asserts the same boundaries against the real endpoint, so the two sides
- * cannot drift apart without one of the two suites failing.
+ * The limits `signUpBody` states. Written out rather than read off the schema
+ * so a wrong edit to it fails here instead of quietly agreeing with itself.
+ * apps/api/test/auth.test.ts asserts the same two numbers against the real
+ * endpoint, which is where the form and the API are held together.
  */
-function renderSignup(onSubmit: (values: SignupValues) => Promise<string | null>) {
+const PASSWORD_MIN = 8
+const PASSWORD_MAX = 128
+
+function renderSignup(onSubmit: (values: SignUpBody) => Promise<string | null>) {
   render(
-    <AuthForm
-      schema={signupSchema}
-      submitLabel="登録する"
-      pendingLabel="登録中…"
-      onSubmit={onSubmit}
-    >
-      <TextField<SignupValues> name="name" label="名前" />
-      <TextField<SignupValues> name="email" label="メールアドレス" type="email" />
-      <TextField<SignupValues> name="password" label="パスワード" type="password" />
+    <AuthForm schema={signUpBody} submitLabel="登録する" pendingLabel="登録中…" onSubmit={onSubmit}>
+      <TextField<SignUpBody> name="name" label="名前" />
+      <TextField<SignUpBody> name="email" label="メールアドレス" type="email" />
+      <TextField<SignUpBody> name="password" label="パスワード" type="password" />
     </AuthForm>,
   )
 }
@@ -70,7 +62,7 @@ describe('AuthForm', () => {
 
   it('hands the typed field values to onSubmit', async () => {
     const user = userEvent.setup()
-    const onSubmit = vi.fn<(values: LoginValues) => Promise<string | null>>(async () => null)
+    const onSubmit = vi.fn<(values: SignInBody) => Promise<string | null>>(async () => null)
     render(<LoginHarness onSubmit={onSubmit} />)
 
     await fillValid(user)
@@ -135,7 +127,7 @@ describe('AuthForm', () => {
 
   it('does not submit the form natively', async () => {
     const user = userEvent.setup()
-    const onSubmit = vi.fn<(values: LoginValues) => Promise<string | null>>(async () => null)
+    const onSubmit = vi.fn<(values: SignInBody) => Promise<string | null>>(async () => null)
     render(<LoginHarness onSubmit={onSubmit} />)
 
     await fillValid(user)
@@ -148,7 +140,7 @@ describe('AuthForm', () => {
 describe('validation', () => {
   it('blocks submission and reports empty fields in Japanese', async () => {
     const user = userEvent.setup()
-    const onSubmit = vi.fn<(values: LoginValues) => Promise<string | null>>(async () => null)
+    const onSubmit = vi.fn<(values: SignInBody) => Promise<string | null>>(async () => null)
     render(<LoginHarness onSubmit={onSubmit} />)
 
     await user.click(screen.getByRole('button', { name: 'ログイン' }))
@@ -160,7 +152,7 @@ describe('validation', () => {
 
   it('rejects a malformed email address', async () => {
     const user = userEvent.setup()
-    const onSubmit = vi.fn<(values: LoginValues) => Promise<string | null>>(async () => null)
+    const onSubmit = vi.fn<(values: SignInBody) => Promise<string | null>>(async () => null)
     render(<LoginHarness onSubmit={onSubmit} />)
 
     await user.type(screen.getByLabelText('メールアドレス'), 'not-an-email')
@@ -173,36 +165,36 @@ describe('validation', () => {
 
   it('rejects a password one character below the shared minimum', async () => {
     const user = userEvent.setup()
-    const onSubmit = vi.fn<(values: SignupValues) => Promise<string | null>>(async () => null)
+    const onSubmit = vi.fn<(values: SignUpBody) => Promise<string | null>>(async () => null)
     renderSignup(onSubmit)
 
-    await fillSignup(user, 'a'.repeat(PASSWORD_RULES.minLength - 1))
+    await fillSignup(user, 'a'.repeat(PASSWORD_MIN - 1))
 
     expect(
-      await screen.findByText(`パスワードは${PASSWORD_RULES.minLength}文字以上で入力してください`),
+      await screen.findByText(`パスワードは${PASSWORD_MIN}文字以上で入力してください`),
     ).toBeDefined()
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
   it('rejects a password one character above the shared maximum', async () => {
     const user = userEvent.setup()
-    const onSubmit = vi.fn<(values: SignupValues) => Promise<string | null>>(async () => null)
+    const onSubmit = vi.fn<(values: SignUpBody) => Promise<string | null>>(async () => null)
     renderSignup(onSubmit)
 
-    await fillSignup(user, 'a'.repeat(PASSWORD_RULES.maxLength + 1))
+    await fillSignup(user, 'a'.repeat(PASSWORD_MAX + 1))
 
     expect(
-      await screen.findByText(`パスワードは${PASSWORD_RULES.maxLength}文字以内で入力してください`),
+      await screen.findByText(`パスワードは${PASSWORD_MAX}文字以内で入力してください`),
     ).toBeDefined()
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
   it('accepts a password exactly at the shared minimum', async () => {
     const user = userEvent.setup()
-    const onSubmit = vi.fn<(values: SignupValues) => Promise<string | null>>(async () => null)
+    const onSubmit = vi.fn<(values: SignUpBody) => Promise<string | null>>(async () => null)
     renderSignup(onSubmit)
 
-    await fillSignup(user, 'a'.repeat(PASSWORD_RULES.minLength))
+    await fillSignup(user, 'a'.repeat(PASSWORD_MIN))
 
     expect(onSubmit).toHaveBeenCalledTimes(1)
   })

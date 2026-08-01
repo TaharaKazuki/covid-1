@@ -1,4 +1,3 @@
-import { PASSWORD_RULES } from '@app/contracts'
 import { schema, type Db } from '@app/db'
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
@@ -20,12 +19,11 @@ export function createAuth(db: Db, options: AuthOptions = {}) {
         verification: schema.verification,
       },
     }),
-    // Passed explicitly rather than left to Better Auth's defaults (8 / 128),
-    // so the server rule and the signup form read the same numbers.
+    // Left at Better Auth's own 8 / 128. `signUpBody` in @app/contracts states
+    // the same limits and runs first, so this is only the backstop for any
+    // endpoint reached through the catch-all rather than a declared route.
     emailAndPassword: {
       enabled: true,
-      minPasswordLength: PASSWORD_RULES.minLength,
-      maxPasswordLength: PASSWORD_RULES.maxLength,
     },
     secret: options.secret ?? process.env.BETTER_AUTH_SECRET ?? 'dev-only-secret-change-me',
     baseURL: options.baseURL ?? process.env.BETTER_AUTH_URL ?? 'http://localhost:3000',

@@ -1,4 +1,3 @@
-import { PASSWORD_RULES } from '@app/contracts'
 import { createPgliteDb } from '@app/db'
 import { beforeAll, describe, expect, it } from 'vitest'
 
@@ -78,12 +77,16 @@ describe('auth flow', () => {
   })
 })
 
-/**
- * The signup form enforces these same lengths, reading them from the same
- * export. These tests are what stops the pair drifting: if PASSWORD_RULES moves
- * and the server is no longer configured from it, the boundaries below fail.
+/*
+ * The API and the signup form validate with the *same* `signUpBody` object, so
+ * these assertions describe the form's behaviour too. apps/web/test asserts the
+ * same two numbers from the other side; between them, a change to the schema
+ * that only one side expected cannot pass.
  */
-describe('password rules from @app/contracts', () => {
+const PASSWORD_MIN = 8
+const PASSWORD_MAX = 128
+
+describe('signUpBody is enforced by the API', () => {
   let app: App
 
   beforeAll(async () => {
@@ -101,22 +104,37 @@ describe('password rules from @app/contracts', () => {
     )
 
   it('rejects a password one character below the minimum', async () => {
-    const res = await signUp('a'.repeat(PASSWORD_RULES.minLength - 1), 'min-1')
-    expect(res.status).toBe(400)
+    const res = await signUp('a'.repeat(PASSWORD_MIN - 1), 'min-1')
+    expect(res.status).toBe(422)
   })
 
   it('accepts a password exactly at the minimum', async () => {
-    const res = await signUp('a'.repeat(PASSWORD_RULES.minLength), 'min')
+    const res = await signUp('a'.repeat(PASSWORD_MIN), 'min')
     expect(res.status).toBe(200)
   })
 
   it('accepts a password exactly at the maximum', async () => {
-    const res = await signUp('a'.repeat(PASSWORD_RULES.maxLength), 'max')
+    const res = await signUp('a'.repeat(PASSWORD_MAX), 'max')
     expect(res.status).toBe(200)
   })
 
   it('rejects a password one character above the maximum', async () => {
-    const res = await signUp('a'.repeat(PASSWORD_RULES.maxLength + 1), 'max+1')
-    expect(res.status).toBe(400)
+    const res = await signUp('a'.repeat(PASSWORD_MAX + 1), 'max+1')
+    expect(res.status).toBe(422)
+  })
+
+  it('rejects a malformed email with the schema’s own Japanese message', async () => {
+    const res = await signUp('a'.repeat(PASSWORD_MIN), 'ok')
+    expect(res.status).toBe(200)
+
+    const bad = await app.handle(
+      jsonRequest('http://localhost/api/auth/sign-up/email', {
+        name: 'Boundary',
+        email: 'not-an-email',
+        password: 'password123',
+      }),
+    )
+    expect(bad.status).toBe(422)
+    expect(await bad.text()).toContain('メールアドレスの形式が正しくありません')
   })
 })

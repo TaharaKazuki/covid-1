@@ -1,9 +1,9 @@
+import { signInBody, type SignInBody } from '@app/contracts'
 import { createFileRoute, useRouter } from '@tanstack/react-router'
 
 import { AuthForm, TextField } from '../components/AuthForm'
 import { AuthLayout } from '../components/AuthLayout'
 import { authClient } from '../lib/auth'
-import { loginSchema, type LoginValues } from '../lib/authSchemas'
 
 export const Route = createFileRoute('/login')({
   // Optional key (not `string | undefined`), so plain <Link to="/login"> stays
@@ -17,7 +17,7 @@ function LoginPage() {
   const router = useRouter()
   const { redirect } = Route.useSearch()
 
-  async function handleSubmit(values: LoginValues) {
+  async function handleSubmit(values: SignInBody) {
     const { error } = await authClient.signIn.email(values)
     if (error) return 'メールアドレスまたはパスワードが違います'
 
@@ -30,19 +30,19 @@ function LoginPage() {
   return (
     <AuthLayout tab="login">
       <AuthForm
-        schema={loginSchema}
+        schema={signInBody}
         submitLabel="ログイン"
         pendingLabel="ログイン中…"
         onSubmit={handleSubmit}
       >
-        <TextField<LoginValues>
+        <TextField<SignInBody>
           name="email"
           label="メールアドレス"
           type="email"
           autoComplete="email"
           placeholder="you@example.com"
         />
-        <TextField<LoginValues>
+        <TextField<SignInBody>
           name="password"
           label="パスワード"
           type="password"
