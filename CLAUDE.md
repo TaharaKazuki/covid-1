@@ -40,7 +40,10 @@ Bunモノレポ(workspaces)。パッケージマネージャ・ランタイム�
 - アプリのヘッダーは `src/routes/_layout.tsx`(pathless layout)が持つ。認証画面はデザイン上ヘッダーを持たず自前でブランドを表示するため、`_layout` の外に置いている
 - 複数箇所で使う共通レイアウトのクラスは `apps/web/src/styles/page.ts` のような定数に切り出す(`@apply` はv4では非推奨)。それ以外はコンポーネントを抽出して `className` の羅列を閉じ込める
 - フォームは React Hook Form + valibot(スキーマは `apps/web/src/lib/authSchemas.ts`)。制御コンポーネントにせず `register` の非制御で書く。**`useForm` に `defaultValues` を渡さない**(RHFはマウント時に default を DOM へ書き戻すため、ハイドレーション前に入力された値が消える。未指定なら逆に DOM から読む)。送信ボタンは `useHydrated()` が true になるまで disabled にする — Reactが繋がる前のクリックとEnterはネイティブGET送信になり、`register` が付ける `name` によって**パスワードがクエリ文字列に載る**
-- バリデーションスキーマは手書きし、生成しない。Better Auth の `openAPI` プラグインで `/api/auth/*` は文書化できるが、リクエストボディが `format` も `minLength` も持たないため生成物は検証にならない(#23で実測)。zodではなくvalibotなのは、better-authがzodに依存していてもクライアントバンドルには入らず純増になるため(gzip実測: zod 18.8KB / zod-mini 4.7KB / valibot 1.9KB)
+- **サーバーとフォームで同じ制約値を使う。定義は `packages/contracts` の1箇所**(依存ゼロ。ブラウザバンドルに入るので何も足さない)。`PASSWORD_RULES` は Better Auth の `minPasswordLength` / `maxPasswordLength` に流し込み、フォームの valibot スキーマも同じ値を読む。境界は両側でテストする(`apps/api/test/auth.test.ts` と `apps/web/test/AuthForm.test.tsx`)。メッセージだけは日本語でweb側に書く
+- ただし**メールアドレスの検証は一元化できない**。Better Auth が `z.email()` をハードコードしていて差し替え不可のため、`EMAIL_PATTERN` はクライアント側の事前チェック専用。サーバーより**緩く**保つ(厳しくすると、APIが受け付ける入力をフォームが拒否して回避不能になる)
+- バリデーションスキーマは手書きし、生成しない。Elysia の `t.Object` の制約(`minLength` / `pattern` / `enum` など)は OpenAPI にそのまま載るので自前エンドポイントなら生成は成立するが、`/api/auth/*` は Better Auth へのワイルドカード委譲でElysiaがスキーマを持たず、Better Auth 側の文書にも制約が無い(#23で実測)。ここに `t.Object` を被せると定義が フォーム / Elysia / Better Auth の3つに増えるだけなので被せていない
+- zodではなくvalibotなのは、better-authがzodに依存していてもクライアントバンドルには入らず純増になるため(gzip実測: zod 18.8KB / zod-mini 4.7KB / valibot 1.9KB / TypeBox 18.4KB)
 - oxfmtは1回で「コード整形 + Tailwindクラスの並び替え(`sortTailwindcss`) + import整列(`sortImports`)」を行う。**`sortTailwindcss.stylesheet` にエントリCSSを指定しないと `@theme` のカスタムトークンが未知クラス扱いになり先頭に寄る**ので `.oxfmtrc.json` で指定している
 - エディタは保存時にoxfmtで整形する(`.vscode/settings.json`)。`oxc.oxc-vscode` 拡張が必要で、これは推奨拡張として `.vscode/extensions.json` に入れてある(拡張自体はツールを同梱せず、プロジェクトのoxfmtを呼ぶ)。Prettier / Biome を既定フォーマッタにすると同じファイルが別ルールで整形されるため `unwantedRecommendations` に入れている。言語ごとの `editor.defaultFormatter` も明示している(グローバル設定に負けないようにするため)
 - Tailwind v4は設定がCSS側にあるので、IntelliSenseに `tailwindCSS.experimental.configFile` でエントリCSSを教える。これが無いと `@theme` のトークンが補完・ホバーで認識されない

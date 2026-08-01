@@ -1,3 +1,4 @@
+import { PASSWORD_RULES } from '@app/contracts'
 import { createFileRoute, useRouter } from '@tanstack/react-router'
 
 import { AuthForm, TextField } from '../components/AuthForm'
@@ -45,7 +46,7 @@ function SignupPage() {
         />
         <TextField<SignupValues>
           name="password"
-          label="パスワード(8文字以上)"
+          label={`パスワード(${PASSWORD_RULES.minLength}文字以上)`}
           type="password"
           autoComplete="new-password"
           placeholder="••••••••"

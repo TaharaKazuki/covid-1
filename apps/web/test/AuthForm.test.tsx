@@ -1,3 +1,4 @@
+import { PASSWORD_RULES } from '@app/contracts'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
@@ -28,6 +29,34 @@ function LoginHarness({ onSubmit }: { onSubmit: (values: LoginValues) => Promise
 async function fillValid(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText('メールアドレス'), 'a@example.com')
   await user.type(screen.getByLabelText('パスワード'), 'password123')
+}
+
+/*
+ * Signup, whose password lengths and messages both derive from PASSWORD_RULES —
+ * the same export that configures Better Auth. apps/api/test/auth.test.ts
+ * asserts the same boundaries against the real endpoint, so the two sides
+ * cannot drift apart without one of the two suites failing.
+ */
+function renderSignup(onSubmit: (values: SignupValues) => Promise<string | null>) {
+  render(
+    <AuthForm
+      schema={signupSchema}
+      submitLabel="登録する"
+      pendingLabel="登録中…"
+      onSubmit={onSubmit}
+    >
+      <TextField<SignupValues> name="name" label="名前" />
+      <TextField<SignupValues> name="email" label="メールアドレス" type="email" />
+      <TextField<SignupValues> name="password" label="パスワード" type="password" />
+    </AuthForm>,
+  )
+}
+
+async function fillSignup(user: ReturnType<typeof userEvent.setup>, password: string) {
+  await user.type(screen.getByLabelText('名前'), '山田 太郎')
+  await user.type(screen.getByLabelText('メールアドレス'), 'a@example.com')
+  await user.type(screen.getByLabelText('パスワード'), password)
+  await user.click(screen.getByRole('button', { name: '登録する' }))
 }
 
 describe('AuthForm', () => {
@@ -142,29 +171,40 @@ describe('validation', () => {
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
-  it('rejects a password shorter than 8 characters on signup', async () => {
+  it('rejects a password one character below the shared minimum', async () => {
     const user = userEvent.setup()
     const onSubmit = vi.fn<(values: SignupValues) => Promise<string | null>>(async () => null)
-    render(
-      <AuthForm
-        schema={signupSchema}
-        submitLabel="登録する"
-        pendingLabel="登録中…"
-        onSubmit={onSubmit}
-      >
-        <TextField<SignupValues> name="name" label="名前" />
-        <TextField<SignupValues> name="email" label="メールアドレス" type="email" />
-        <TextField<SignupValues> name="password" label="パスワード" type="password" />
-      </AuthForm>,
-    )
+    renderSignup(onSubmit)
 
-    await user.type(screen.getByLabelText('名前'), '山田 太郎')
-    await user.type(screen.getByLabelText('メールアドレス'), 'a@example.com')
-    await user.type(screen.getByLabelText('パスワード'), 'short')
-    await user.click(screen.getByRole('button', { name: '登録する' }))
+    await fillSignup(user, 'a'.repeat(PASSWORD_RULES.minLength - 1))
 
-    expect(await screen.findByText('パスワードは8文字以上で入力してください')).toBeDefined()
+    expect(
+      await screen.findByText(`パスワードは${PASSWORD_RULES.minLength}文字以上で入力してください`),
+    ).toBeDefined()
     expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('rejects a password one character above the shared maximum', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn<(values: SignupValues) => Promise<string | null>>(async () => null)
+    renderSignup(onSubmit)
+
+    await fillSignup(user, 'a'.repeat(PASSWORD_RULES.maxLength + 1))
+
+    expect(
+      await screen.findByText(`パスワードは${PASSWORD_RULES.maxLength}文字以内で入力してください`),
+    ).toBeDefined()
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('accepts a password exactly at the shared minimum', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn<(values: SignupValues) => Promise<string | null>>(async () => null)
+    renderSignup(onSubmit)
+
+    await fillSignup(user, 'a'.repeat(PASSWORD_RULES.minLength))
+
+    expect(onSubmit).toHaveBeenCalledTimes(1)
   })
 
   it('clears the message once the field is corrected', async () => {

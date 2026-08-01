@@ -12,6 +12,7 @@
     "deploy": "wrangler deploy"
   },
   "dependencies": {
+    "@app/contracts": "workspace:*",
     "@app/db": "workspace:*",
     "@app/llm": "workspace:*",
     "@elysiajs/cors": "^1.4.0",

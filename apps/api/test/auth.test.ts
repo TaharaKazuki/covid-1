@@ -1,3 +1,4 @@
+import { PASSWORD_RULES } from '@app/contracts'
 import { createPgliteDb } from '@app/db'
 import { beforeAll, describe, expect, it } from 'vitest'
 
@@ -74,5 +75,48 @@ describe('auth flow', () => {
 
     const me = await app.handle(new Request('http://localhost/me', { headers: { cookie } }))
     expect(me.status).toBe(401)
+  })
+})
+
+/**
+ * The signup form enforces these same lengths, reading them from the same
+ * export. These tests are what stops the pair drifting: if PASSWORD_RULES moves
+ * and the server is no longer configured from it, the boundaries below fail.
+ */
+describe('password rules from @app/contracts', () => {
+  let app: App
+
+  beforeAll(async () => {
+    const db = await createPgliteDb()
+    app = createApp({ auth: createAuth(db, { secret: 'test-secret' }) })
+  })
+
+  const signUp = (candidate: string, at: string) =>
+    app.handle(
+      jsonRequest('http://localhost/api/auth/sign-up/email', {
+        name: 'Boundary',
+        email: `boundary-${at}@example.com`,
+        password: candidate,
+      }),
+    )
+
+  it('rejects a password one character below the minimum', async () => {
+    const res = await signUp('a'.repeat(PASSWORD_RULES.minLength - 1), 'min-1')
+    expect(res.status).toBe(400)
+  })
+
+  it('accepts a password exactly at the minimum', async () => {
+    const res = await signUp('a'.repeat(PASSWORD_RULES.minLength), 'min')
+    expect(res.status).toBe(200)
+  })
+
+  it('accepts a password exactly at the maximum', async () => {
+    const res = await signUp('a'.repeat(PASSWORD_RULES.maxLength), 'max')
+    expect(res.status).toBe(200)
+  })
+
+  it('rejects a password one character above the maximum', async () => {
+    const res = await signUp('a'.repeat(PASSWORD_RULES.maxLength + 1), 'max+1')
+    expect(res.status).toBe(400)
   })
 })
