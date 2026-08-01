@@ -27,7 +27,7 @@ describe('auth flow', () => {
   beforeAll(async () => {
     // In-memory PGlite with migrations applied - no external database needed.
     const db = await createPgliteDb()
-    app = createApp({ auth: createAuth(db, { secret: 'test-secret' }) })
+    app = createApp({ auth: createAuth(db, { secret: 'test-secret' }), db })
   })
 
   it('signs up and returns a session cookie', async () => {
@@ -91,7 +91,7 @@ describe('signUpBody is enforced by the API', () => {
 
   beforeAll(async () => {
     const db = await createPgliteDb()
-    app = createApp({ auth: createAuth(db, { secret: 'test-secret' }) })
+    app = createApp({ auth: createAuth(db, { secret: 'test-secret' }), db })
   })
 
   const signUp = (candidate: string, at: string) =>

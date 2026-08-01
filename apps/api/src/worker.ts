@@ -2,6 +2,7 @@ import { createNeonDb } from '@app/db'
 
 import { createApp, type App } from './app'
 import { createAuth } from './auth'
+import { ingestNews } from './news/ingest'
 
 interface WorkerEnv {
   DATABASE_URL: string
@@ -35,7 +36,7 @@ function getApp(env: WorkerEnv): App {
     baseURL: env.BETTER_AUTH_URL,
     trustedOrigins: [env.WEB_ORIGIN],
   })
-  const app = createApp({ auth, webOrigin: env.WEB_ORIGIN })
+  const app = createApp({ auth, db, webOrigin: env.WEB_ORIGIN })
 
   cached = { env, app }
   return app
@@ -45,5 +46,13 @@ function getApp(env: WorkerEnv): App {
 export default {
   fetch(request: Request, env: WorkerEnv) {
     return getApp(env).fetch(request)
+  },
+
+  // Cron trigger (wrangler.jsonc の triggers.crons)。毎朝のニュース取得。
+  async scheduled(_event: unknown, env: WorkerEnv) {
+    const result = await ingestNews(createNeonDb(env.DATABASE_URL))
+    console.log(
+      `news ingest: ${result.inserted} inserted / ${result.fetched} fetched from ${result.sources} sources`,
+    )
   },
 }

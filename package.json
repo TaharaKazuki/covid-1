@@ -19,7 +19,8 @@
     "format:check": "oxfmt --check .",
     "typecheck": "bun run --filter '*' typecheck && tsc --noEmit -p tsconfig.e2e.json",
     "test": "bun run --filter '*' test",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "ingest": "bun run --cwd apps/api ingest"
   },
   "devDependencies": {
     "@playwright/test": "^1.62.0",

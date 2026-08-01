@@ -12,6 +12,6 @@ const db = await createDb({
 })
 const auth = createAuth(db)
 
-createApp({ auth }).listen(3000)
+createApp({ auth, db }).listen(3000)
 
 console.log('API listening on http://localhost:3000')

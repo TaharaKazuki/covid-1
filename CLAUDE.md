@@ -15,6 +15,8 @@ bun run typecheck     # tsc --noEmit(全ワークスペース + e2e)
 bun run test          # vitest(apps/api + apps/web)
 bun run test:e2e      # Playwright(サーバーは自動起動。要 bunx playwright install chromium)
 bun run build         # webの本番ビルド(SSR含む)
+bun run ingest        # ニュースの手動取得(本番はWorkerのCronが毎朝6時JSTに実行)
+
 ```
 
 `bun run dev` は `scripts/dev.ts` が両アプリの `dev` を並行実行する。`bun run --filter '*' dev` は使えない(`--filter` がワークスペースの依存順を守るため、`apps/web` が `apps/api` のwatchプロセスの終了を待ち続ける)。
@@ -24,11 +26,11 @@ bun run build         # webの本番ビルド(SSR含む)
 Bunモノレポ(workspaces)。パッケージマネージャ・ランタイムともにBunを使う(npm/yarnは使わない)。
 
 - `apps/web` — TanStack Start(SSR)+ TanStack Query。ルートは `src/routes/` のファイルベース。`src/routeTree.gen.ts` は自動生成(手で編集しない。oxfmtの対象外)。404とエラー画面は `src/components/ErrorStates.tsx` を `router.tsx` の `defaultNotFoundComponent` / `defaultErrorComponent` に登録している(ルートルートの `errorComponent` はroot自身のエラーしか捕まえないため)。セッションはSSR時に `src/lib/session.ts` で解決してルートルートの `context.user` に載せる。認証必須ルートは `src/routes/_layout/_authed.tsx`(pathless layout route)に `beforeLoad` のガードを1箇所だけ置き、保護ページは `src/routes/_layout/_authed/` 配下に置く(先頭の `_` はURLに現れないので `_layout/_authed/mypage.tsx` は `/mypage` のまま。新しい保護ページでガードを書き忘れる事故を防ぐ)
-- `apps/api` — ElysiaJS。`src/app.ts` がアプリ本体で、`export type App` をEden Treatyがwebから型として参照する(`apps/web/src/lib/api.ts`)。APIの変更は自動的にwebの型に反映される。ローカルは `src/dev.ts`(Bun)、Cloudflare Workersは `src/worker.ts` がエントリ
+- `apps/api` — ElysiaJS。`src/app.ts` がアプリ本体で、`export type App` をEden Treatyがwebから型として参照する(`apps/web/src/lib/api.ts`)。APIの変更は自動的にwebの型に反映される。ローカルは `src/dev.ts`(Bun)、Cloudflare Workersは `src/worker.ts` がエントリ。ニュース取得は `src/news/ingest.ts`(RSS→articles、URLのunique indexで重複排除)で、Workerの `scheduled`(Cron)とローカルの `bun run ingest` が同じ関数を呼ぶ。ソース追加はsourcesテーブルに行を足すだけ(スクレイピングはしない、RSSのみ)
 - `packages/db` — Drizzleスキーマ(`src/schema.ts`)と接続ファクトリ。`DATABASE_URL` があればNeon、無ければPGlite(WASM Postgres)にフォールバックし、PGlite時は起動時に `migrations/` を自動適用する。スキーマ変更時は `bun run --cwd packages/db db:generate` でマイグレーションを生成してコミットする(DB接続不要)。Neonへの適用は `db:migrate`(要 `DATABASE_URL`)
 - 認証はBetter Auth。`apps/api/src/auth.ts` でDrizzleアダプタと共に生成し、`src/routes/auth.ts` が `auth.handler` に委譲する(プレフィックスを剥がさずRequestをそのまま渡すこと)。フォームから叩く2本だけ明示ルートで宣言し、残りは `.all('/api/auth/*')` で丸ごと委譲する。認証必須エンドポイントはルート定義に `{ requireSession: true }` を付けると `user` / `session` がコンテキストに入り、未ログインなら401で止まる(`app.ts` の `requireSession` マクロ。例: `/me`)。web側は `better-auth/react` の `authClient`(`apps/web/src/lib/auth.ts`)
 - APIのエンドポイントにはスキーマを付ける(Eden Treaty経由でweb側の型精度に直結する)。レスポンスは `t.Object`、**リクエストボディはフォームと共有する `packages/contracts` の valibot スキーマ**(下の規約を参照)。エラー形式は `apps/api/src/errors.ts` の `errors` プラグインが `{ error, message? }` に統一する(プラグイン内のライフサイクルはデフォルトでlocalなので `as: 'global'` が必要)。ただし catch-all 経由でBetter Authが直接返す本文は統一対象外。OpenAPIは `/openapi`(UI)と `/openapi/json`
-- `packages/contracts` — APIとフォームが共有するリクエストスキーマ(valibot)。**ブラウザバンドルに入るので valibot 以外を import しない**
+- `packages/contracts` — APIとフォームが共有するスキーマ(valibot)。ルートエントリ(`@app/contracts`)は**ブラウザバンドルに入るので valibot 以外を import しない**。`@app/contracts/news` はサーバー専用のサブパスで、`drizzle-valibot` でDrizzleスキーマからレスポンススキーマを**派生**させる(webはEden経由で型だけを受け取る)。派生時は必ず pick/omit で公開フィールドを明示し、DBの内部カラム(sourceId / fetchedAt等)をAPIに漏らさない。日時はISO文字列で運ぶ
 - `packages/llm` — LLMアダプタ層。`summarize(input)` インターフェースにプロバイダ(Gemini / Workers AI / Ollama / fake)を差し込む設計。実装は `LLM_PROVIDER` 環境変数で切り替え
 
 ## 規約・進め方
@@ -41,6 +43,7 @@ Bunモノレポ(workspaces)。パッケージマネージャ・ランタイム�
 - アプリのヘッダーは `src/routes/_layout.tsx`(pathless layout)が持つ。認証画面はデザイン上ヘッダーを持たず自前でブランドを表示するため、`_layout` の外に置いている
 - 複数箇所で使う共通レイアウトのクラスは `apps/web/src/styles/page.ts` のような定数に切り出す(`@apply` はv4では非推奨)。それ以外はコンポーネントを抽出して `className` の羅列を閉じ込める
 - **リクエストのバリデーションは `packages/contracts` の valibot スキーマ1個を、APIとフォームが共有する**。Elysia は `body` に Standard Schema をそのまま取れる(`t.Object` でなくてよい)ので、同じオブジェクトがサーバーの検証になり、RHFのresolverにも渡せる。エラーメッセージもスキーマに書いた日本語がElysiaの422にそのまま出る。このパッケージはブラウザバンドルに入るので valibot 以外を import しない
+- **スキーマの流れは一方通行**: Drizzle →(drizzle-valibotで派生)→ contracts → Elysia / Eden / RHF / OpenAPI。フォームスキーマはcontractsから派生させ(UI専用フィールドはweb層でspread拡張)、ルールの手書きコピーは禁止。per-statusの `response` は同一ルート内でバリデータを揃える(200がvalibotなら404もvalibot。TypeBoxと混ぜるとElysiaの型推論が破綻する)
 - **スキーマが源、OpenAPIは派生物**。`app.ts` の openapi プラグインに `mapJsonSchema: { valibot: toJsonSchema }` を渡すと制約が文書に載る(渡さないとvalibotのルートは文書から丸ごと消える)。**OpenAPIからフォーム用スキーマを生成しない** — 既に手元にあるオブジェクトを作り直すだけになる
 - OpenAPIのUIは `provider: 'swagger-ui'`(既定は `'scalar'`、`null` でUI無し)。`/openapi` で見る。ホスティングはしていない — リポジトリをprivateにするとFreeプランではGitHub Pagesが使えず、かつPro/Teamで公開できてもサイト自体は誰でも見られる(鍵をかけられるのはEnterprise Cloudのみ)ため
 - Better Auth のうちフォームから叩く2本(`sign-up/email` / `sign-in/email`)は `apps/api/src/routes/auth.ts` で明示的に宣言し、残りはcatch-allで委譲する。宣言した側はElysiaがボディを読んでしまうので、`auth.handler` へは `new Request` で詰め直す(`content-length` は消す)。catch-allはリクエストボディを記述できないため、OpenAPIには宣言した2本しか出ない

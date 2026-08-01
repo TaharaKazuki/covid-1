@@ -1,3 +1,4 @@
+import type { Db } from '@app/db'
 import { cors } from '@elysiajs/cors'
 import { openapi } from '@elysiajs/openapi'
 import { toJsonSchema } from '@valibot/to-json-schema'
@@ -6,9 +7,11 @@ import { Elysia, t } from 'elysia'
 import type { Auth } from './auth'
 import { ErrorResponse, errors } from './errors'
 import { authRoutes } from './routes/auth'
+import { newsRoutes } from './routes/news'
 
 export interface AppDeps {
   auth: Auth
+  db: Db
   webOrigin?: string
 }
 
@@ -20,7 +23,7 @@ const UserResponse = t.Object({
   image: t.Union([t.String(), t.Null()]),
 })
 
-export function createApp({ auth, webOrigin }: AppDeps) {
+export function createApp({ auth, db, webOrigin }: AppDeps) {
   return (
     new Elysia()
       .use(
@@ -69,6 +72,7 @@ export function createApp({ auth, webOrigin }: AppDeps) {
         detail: { summary: 'ヘルスチェック' },
       })
       .use(authRoutes(auth))
+      .use(newsRoutes(db))
       .get('/me', ({ user }) => ({ user }), {
         requireSession: true,
         response: {
