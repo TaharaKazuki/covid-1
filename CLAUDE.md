@@ -26,8 +26,9 @@ Bunモノレポ(workspaces)。パッケージマネージャ・ランタイム�
 - `apps/web` — TanStack Start(SSR)+ TanStack Query。ルートは `src/routes/` のファイルベース。`src/routeTree.gen.ts` は自動生成(手で編集しない。oxfmtの対象外)。404とエラー画面は `src/components/ErrorStates.tsx` を `router.tsx` の `defaultNotFoundComponent` / `defaultErrorComponent` に登録している(ルートルートの `errorComponent` はroot自身のエラーしか捕まえないため)。セッションはSSR時に `src/lib/session.ts` で解決してルートルートの `context.user` に載せる。認証必須ルートは `src/routes/_layout/_authed.tsx`(pathless layout route)に `beforeLoad` のガードを1箇所だけ置き、保護ページは `src/routes/_layout/_authed/` 配下に置く(先頭の `_` はURLに現れないので `_layout/_authed/mypage.tsx` は `/mypage` のまま。新しい保護ページでガードを書き忘れる事故を防ぐ)
 - `apps/api` — ElysiaJS。`src/app.ts` がアプリ本体で、`export type App` をEden Treatyがwebから型として参照する(`apps/web/src/lib/api.ts`)。APIの変更は自動的にwebの型に反映される。ローカルは `src/dev.ts`(Bun)、Cloudflare Workersは `src/worker.ts` がエントリ
 - `packages/db` — Drizzleスキーマ(`src/schema.ts`)と接続ファクトリ。`DATABASE_URL` があればNeon、無ければPGlite(WASM Postgres)にフォールバックし、PGlite時は起動時に `migrations/` を自動適用する。スキーマ変更時は `bun run --cwd packages/db db:generate` でマイグレーションを生成してコミットする(DB接続不要)。Neonへの適用は `db:migrate`(要 `DATABASE_URL`)
-- 認証はBetter Auth。`apps/api/src/auth.ts` でDrizzleアダプタと共に生成し、Elysiaの `/api/auth/*` で `auth.handler` に委譲する(プレフィックスを剥がさずRequestをそのまま渡すこと)。認証必須エンドポイントはルート定義に `{ requireSession: true }` を付けると `user` / `session` がコンテキストに入り、未ログインなら401で止まる(`app.ts` の `requireSession` マクロ。例: `/me`)。web側は `better-auth/react` の `authClient`(`apps/web/src/lib/auth.ts`)
-- APIのエンドポイントには `t.Object` でリクエスト/レスポンススキーマを付ける(Eden Treaty経由でweb側の型精度に直結する)。エラー形式は `apps/api/src/errors.ts` の `errors` プラグインが `{ error, message? }` に統一する(プラグイン内のライフサイクルはデフォルトでlocalなので `as: 'global'` が必要)。ただし `/api/auth/*` の本文はBetter Authが持つため統一対象外。OpenAPIは `/openapi`(UI)と `/openapi/json`
+- 認証はBetter Auth。`apps/api/src/auth.ts` でDrizzleアダプタと共に生成し、`src/routes/auth.ts` が `auth.handler` に委譲する(プレフィックスを剥がさずRequestをそのまま渡すこと)。フォームから叩く2本だけ明示ルートで宣言し、残りは `.all('/api/auth/*')` で丸ごと委譲する。認証必須エンドポイントはルート定義に `{ requireSession: true }` を付けると `user` / `session` がコンテキストに入り、未ログインなら401で止まる(`app.ts` の `requireSession` マクロ。例: `/me`)。web側は `better-auth/react` の `authClient`(`apps/web/src/lib/auth.ts`)
+- APIのエンドポイントにはスキーマを付ける(Eden Treaty経由でweb側の型精度に直結する)。レスポンスは `t.Object`、**リクエストボディはフォームと共有する `packages/contracts` の valibot スキーマ**(下の規約を参照)。エラー形式は `apps/api/src/errors.ts` の `errors` プラグインが `{ error, message? }` に統一する(プラグイン内のライフサイクルはデフォルトでlocalなので `as: 'global'` が必要)。ただし catch-all 経由でBetter Authが直接返す本文は統一対象外。OpenAPIは `/openapi`(UI)と `/openapi/json`
+- `packages/contracts` — APIとフォームが共有するリクエストスキーマ(valibot)。**ブラウザバンドルに入るので valibot 以外を import しない**
 - `packages/llm` — LLMアダプタ層。`summarize(input)` インターフェースにプロバイダ(Gemini / Workers AI / Ollama / fake)を差し込む設計。実装は `LLM_PROVIDER` 環境変数で切り替え
 
 ## 規約・進め方
@@ -54,4 +55,4 @@ Bunモノレポ(workspaces)。パッケージマネージャ・ランタイム�
 - フェーズ順(基盤 → 認証 → ニュース取得 → サマライズ → 音声化)はIssue #2を正とする
 - Neon / Cloudflare / Geminiの認証情報は未設定でもローカル起動とCIが通ることを維持する
 - テストは `apps/api/test`(Vitest)、`apps/web/test`(Vitest + Testing Library、jsdom)、`e2e/`(Playwright)の3層。CIはジョブを分割して並列実行する(`.github/workflows/ci.yml`、共通セットアップは `.github/actions/setup`)
-- E2Eでフォームを操作する前に `e2e/helpers.ts` の `gotoHydrated()` でハイドレーション完了を待つ。待たないと入力がDOMには入るがReactのstateに届かず(制御コンポーネントが空値を送信する)、送信ボタンもネイティブフォーム送信になってページが再読み込みされる
+- E2Eのフォーム操作は素の `page.goto()` でよい(非制御 + 送信ボタンのdisabledで、Playwrightの待機だけで足りる)。`e2e/helpers.ts` の `gotoHydrated()` が要るのは、ReactのonClickのように**ハイドレーション前に等価な挙動が無く、Playwrightが待てる属性も無い**操作だけ(テーマ切替など)

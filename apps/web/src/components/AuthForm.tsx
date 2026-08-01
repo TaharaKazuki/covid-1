@@ -93,7 +93,7 @@ export interface TextFieldProps<TValues extends FieldValues> {
  * Registers itself with the enclosing `AuthForm`, so the call site passes a
  * field name instead of wiring up value/onChange.
  *
- * The type argument is explicit at the call site (`<TextField<LoginValues>`)
+ * The type argument is explicit at the call site (`<TextField<SignInBody>`)
  * because there is no prop TypeScript could infer it from; the payoff is that
  * a mistyped `name` fails to compile.
  */
