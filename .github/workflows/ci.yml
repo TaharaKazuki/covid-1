@@ -46,10 +46,6 @@ jobs:
       - uses: ./.github/actions/setup
       - run: bun run build
 
-      # The same generation the Docs workflow deploys, so a document that
-      # cannot be produced fails here rather than after the merge.
-      - run: bun run docs
-
   e2e:
     name: E2E
     runs-on: ubuntu-latest

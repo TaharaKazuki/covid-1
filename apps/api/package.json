@@ -7,7 +7,6 @@
   },
   "scripts": {
     "dev": "bun --env-file=../../.env --watch src/dev.ts",
-    "docs": "bun run scripts/build-docs.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "deploy": "wrangler deploy"
