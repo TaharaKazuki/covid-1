@@ -6,7 +6,7 @@ import { EYEBROW, HEADLINE, LEAD, PAGE } from '../../../styles/page'
  * Login-required. The guard lives in the parent `_authed` layout route, so
  * nothing here needs to know about it.
  */
-export const Route = createFileRoute('/_shell/_authed/mypage')({
+export const Route = createFileRoute('/_layout/_authed/mypage')({
   component: MyPage,
 })
 
