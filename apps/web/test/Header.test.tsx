@@ -45,7 +45,7 @@ async function renderHeader(currentUser: SessionUser | null) {
   // Cast: the Register interface binds RouterProvider to the generated route
   // tree, and this harness deliberately uses a stub one.
   render(<RouterProvider router={router as never} />)
-  await screen.findByText('News Summary')
+  await screen.findByText('NEWS SUMMARY')
 }
 
 describe('Header', () => {
@@ -75,6 +75,6 @@ describe('Header', () => {
   it('always links the brand back to the top page', async () => {
     await renderHeader(null)
 
-    expect(screen.getByRole('link', { name: 'News Summary' }).getAttribute('href')).toBe('/')
+    expect(screen.getByRole('link', { name: 'NEWS SUMMARY' }).getAttribute('href')).toBe('/')
   })
 })

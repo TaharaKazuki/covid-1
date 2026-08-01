@@ -13,7 +13,7 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
  * beforeLoad runs parent-to-child, so a page underneath can still add its own
  * stricter check on top of this one.
  */
-export const Route = createFileRoute('/_authed')({
+export const Route = createFileRoute('/_shell/_authed')({
   beforeLoad: ({ context, location }) => {
     if (!context.user) {
       throw redirect({ to: '/login', search: { redirect: location.href } })

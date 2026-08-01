@@ -1,26 +1,30 @@
-import { useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
+
+import { cx } from '../lib/cx'
+import { Button } from './ui/Button'
 
 /**
  * Shared shell for the login / signup forms, which were otherwise
  * line-for-line copies of each other.
  *
- * Only the submit lifecycle (pending flag + error message) is shared; each page
- * still owns its own fields and its own submit call.
+ * No heading of its own: `AuthLayout` renders the ログイン / 新規登録 tabs above
+ * it, which is what the design uses as the heading.
  */
 export interface AuthFormProps {
-  title: string
   submitLabel: string
   pendingLabel: string
   /** Returns an error message to display, or null on success. */
   onSubmit: () => Promise<string | null>
-  children: React.ReactNode
+  children: ReactNode
 }
 
-export function AuthForm({ title, submitLabel, pendingLabel, onSubmit, children }: AuthFormProps) {
+export function AuthForm({ submitLabel, pendingLabel, onSubmit, children }: AuthFormProps) {
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
-  async function handleSubmit(e: React.FormEvent) {
+  // Not React.FormEvent: @types/react 19 deprecates it ("FormEvent doesn't
+  // actually exist") and points at SyntheticEvent for submit handlers.
+  async function handleSubmit(e: React.SyntheticEvent) {
     e.preventDefault()
     setError(null)
     setSubmitting(true)
@@ -32,20 +36,17 @@ export function AuthForm({ title, submitLabel, pendingLabel, onSubmit, children 
   }
 
   return (
-    <main className="mx-auto my-12 max-w-form px-4">
-      <h1>{title}</h1>
-      <form onSubmit={handleSubmit} className="mt-4 grid gap-3">
-        {children}
-        {error ? <p className="text-danger">{error}</p> : null}
-        <button
-          type="submit"
-          className="cursor-pointer rounded-sm border border-hairline px-4 py-2 disabled:cursor-progress disabled:opacity-60"
-          disabled={submitting}
-        >
-          {submitting ? pendingLabel : submitLabel}
-        </button>
-      </form>
-    </main>
+    <form onSubmit={handleSubmit} className="grid gap-5">
+      {children}
+      {error ? (
+        <p role="alert" className="text-sm text-wave-3">
+          {error}
+        </p>
+      ) : null}
+      <Button type="submit" block disabled={submitting} className="mt-2">
+        {submitting ? pendingLabel : submitLabel}
+      </Button>
+    </form>
   )
 }
 
@@ -56,6 +57,9 @@ export interface TextFieldProps {
   type?: 'text' | 'email' | 'password'
   minLength?: number
   autoComplete?: string
+  placeholder?: string
+  /** Rendered opposite the label, as the design does for the password field. */
+  action?: ReactNode
 }
 
 export function TextField({
@@ -65,19 +69,34 @@ export function TextField({
   type = 'text',
   minLength,
   autoComplete,
+  placeholder,
+  action,
 }: TextFieldProps) {
+  const id = useId()
+
   return (
-    <label className="grid gap-1">
-      {label}
+    <div className="grid gap-2">
+      <div className="flex items-baseline justify-between">
+        <label htmlFor={id} className="text-[13px] font-medium text-ink-muted">
+          {label}
+        </label>
+        {action}
+      </div>
       <input
+        id={id}
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         required
         minLength={minLength}
         autoComplete={autoComplete}
-        className="w-full rounded-sm border border-hairline p-2"
+        placeholder={placeholder}
+        className={cx(
+          'w-full rounded-lg border border-hairline-strong bg-surface px-4 py-3.5 text-sm',
+          'text-ink outline-none placeholder:text-ink-subtle',
+          'focus-visible:border-accent focus-visible:ring-1 focus-visible:ring-accent',
+        )}
       />
-    </label>
+    </div>
   )
 }

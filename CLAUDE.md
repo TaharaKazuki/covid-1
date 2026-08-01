@@ -34,6 +34,10 @@ Bunモノレポ(workspaces)。パッケージマネージャ・ランタイム�
 
 - Lint/Formatはoxlintとoxfmtのみ(ESLint/Prettierは導入しない)。ルールは `.oxlintrc.json`、スタイルは `.oxfmtrc.json` に従う。`react-perf` プラグインは意図的に無効(インライン `style` とインラインハンドラを大量に警告するため)
 - スタイルはTailwind CSS v4。インライン `style` 属性とCSS Modulesは使わない。設定はJSではなくCSSで、`apps/web/src/styles/global.css` の `@theme` にデザイントークンを置く。**`max-w-*` は `--container-*` 名前空間を読む**(`--width-*` では認識されない)。素の値を直接書かずトークン由来のユーティリティ(`text-ink-muted` / `max-w-page` など)を使う。プリフライトで足りない要素既定だけ `@layer base` で補う。グローバルCSSは `__root.tsx` で `?url` importして `head.links` に載せる(SSRのheadに `<link>` を出すため)
+- デザインは Claude Design の[プロジェクト](https://claude.ai/design/p/38d8288b-a997-4250-9dbb-6ba13d4169ed)(`News Summary Designs.dc.html`)が正。色・余白・書体は必ず `@theme` のトークン経由で参照する
+- ライト/ダークは `.dark` クラス駆動(`@custom-variant dark`)。**セマンティックなトークン名**(`bg-canvas` / `text-ink` / `border-hairline`)を使い、`.dark` 側で同じ変数を再定義しているので`dark:` バリアントは基本不要。認証画面のダークパネルだけはテーマに依らず固定なので `panel-*` を使う
+- テーマの初期適用は `__root.tsx` のインラインscript(`THEME_INIT_SCRIPT`)で行う。選択値はlocalStorageにあり**サーバーが知り得ない**ため、Reactで当てると初回描画が一瞬ライトになる
+- アプリのヘッダーは `src/routes/_shell.tsx`(pathless layout)が持つ。認証画面はデザイン上ヘッダーを持たず自前でブランドを表示するため、`_shell` の外に置いている
 - 複数箇所で使う共通レイアウトのクラスは `apps/web/src/styles/page.ts` のような定数に切り出す(`@apply` はv4では非推奨)。それ以外はコンポーネントを抽出して `className` の羅列を閉じ込める
 - oxfmtは1回で「コード整形 + Tailwindクラスの並び替え(`sortTailwindcss`) + import整列(`sortImports`)」を行う。**`sortTailwindcss.stylesheet` にエントリCSSを指定しないと `@theme` のカスタムトークンが未知クラス扱いになり先頭に寄る**ので `.oxfmtrc.json` で指定している
 - エディタは保存時にoxfmtで整形する(`.vscode/settings.json`)。`oxc.oxc-vscode` 拡張が必要で、これは推奨拡張として `.vscode/extensions.json` に入れてある(拡張自体はツールを同梱せず、プロジェクトのoxfmtを呼ぶ)。Prettier / Biome を既定フォーマッタにすると同じファイルが別ルールで整形されるため `unwantedRecommendations` に入れている。言語ごとの `editor.defaultFormatter` も明示している(グローバル設定に負けないようにするため)
