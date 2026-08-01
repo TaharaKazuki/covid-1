@@ -9,15 +9,15 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as ShellRouteImport } from './routes/_shell'
+import { Route as LayoutRouteImport } from './routes/_layout'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as SignupRouteImport } from './routes/signup'
-import { Route as ShellIndexRouteImport } from './routes/_shell/index'
-import { Route as ShellAuthedRouteImport } from './routes/_shell/_authed'
-import { Route as ShellAuthedMypageRouteImport } from './routes/_shell/_authed/mypage'
+import { Route as LayoutIndexRouteImport } from './routes/_layout/index'
+import { Route as LayoutAuthedRouteImport } from './routes/_layout/_authed'
+import { Route as LayoutAuthedMypageRouteImport } from './routes/_layout/_authed/mypage'
 
-const ShellRoute = ShellRouteImport.update({
-  id: '/_shell',
+const LayoutRoute = LayoutRouteImport.update({
+  id: '/_layout',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -30,41 +30,41 @@ const SignupRoute = SignupRouteImport.update({
   path: '/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ShellIndexRoute = ShellIndexRouteImport.update({
+const LayoutIndexRoute = LayoutIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => ShellRoute,
+  getParentRoute: () => LayoutRoute,
 } as any)
-const ShellAuthedRoute = ShellAuthedRouteImport.update({
+const LayoutAuthedRoute = LayoutAuthedRouteImport.update({
   id: '/_authed',
-  getParentRoute: () => ShellRoute,
+  getParentRoute: () => LayoutRoute,
 } as any)
-const ShellAuthedMypageRoute = ShellAuthedMypageRouteImport.update({
+const LayoutAuthedMypageRoute = LayoutAuthedMypageRouteImport.update({
   id: '/mypage',
   path: '/mypage',
-  getParentRoute: () => ShellAuthedRoute,
+  getParentRoute: () => LayoutAuthedRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof ShellIndexRoute
+  '/': typeof LayoutIndexRoute
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
-  '/mypage': typeof ShellAuthedMypageRoute
+  '/mypage': typeof LayoutAuthedMypageRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
-  '/': typeof ShellIndexRoute
-  '/mypage': typeof ShellAuthedMypageRoute
+  '/': typeof LayoutIndexRoute
+  '/mypage': typeof LayoutAuthedMypageRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/_shell': typeof ShellRouteWithChildren
+  '/_layout': typeof LayoutRouteWithChildren
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
-  '/_shell/_authed': typeof ShellAuthedRouteWithChildren
-  '/_shell/': typeof ShellIndexRoute
-  '/_shell/_authed/mypage': typeof ShellAuthedMypageRoute
+  '/_layout/_authed': typeof LayoutAuthedRouteWithChildren
+  '/_layout/': typeof LayoutIndexRoute
+  '/_layout/_authed/mypage': typeof LayoutAuthedMypageRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -73,27 +73,27 @@ export interface FileRouteTypes {
   to: '/login' | '/signup' | '/' | '/mypage'
   id:
     | '__root__'
-    | '/_shell'
+    | '/_layout'
     | '/login'
     | '/signup'
-    | '/_shell/_authed'
-    | '/_shell/'
-    | '/_shell/_authed/mypage'
+    | '/_layout/_authed'
+    | '/_layout/'
+    | '/_layout/_authed/mypage'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  ShellRoute: typeof ShellRouteWithChildren
+  LayoutRoute: typeof LayoutRouteWithChildren
   LoginRoute: typeof LoginRoute
   SignupRoute: typeof SignupRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/_shell': {
-      id: '/_shell'
+    '/_layout': {
+      id: '/_layout'
       path: ''
       fullPath: '/'
-      preLoaderRoute: typeof ShellRouteImport
+      preLoaderRoute: typeof LayoutRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -110,56 +110,57 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignupRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_shell/': {
-      id: '/_shell/'
+    '/_layout/': {
+      id: '/_layout/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof ShellIndexRouteImport
-      parentRoute: typeof ShellRoute
+      preLoaderRoute: typeof LayoutIndexRouteImport
+      parentRoute: typeof LayoutRoute
     }
-    '/_shell/_authed': {
-      id: '/_shell/_authed'
+    '/_layout/_authed': {
+      id: '/_layout/_authed'
       path: ''
       fullPath: '/'
-      preLoaderRoute: typeof ShellAuthedRouteImport
-      parentRoute: typeof ShellRoute
+      preLoaderRoute: typeof LayoutAuthedRouteImport
+      parentRoute: typeof LayoutRoute
     }
-    '/_shell/_authed/mypage': {
-      id: '/_shell/_authed/mypage'
+    '/_layout/_authed/mypage': {
+      id: '/_layout/_authed/mypage'
       path: '/mypage'
       fullPath: '/mypage'
-      preLoaderRoute: typeof ShellAuthedMypageRouteImport
-      parentRoute: typeof ShellAuthedRoute
+      preLoaderRoute: typeof LayoutAuthedMypageRouteImport
+      parentRoute: typeof LayoutAuthedRoute
     }
   }
 }
 
-interface ShellAuthedRouteChildren {
-  ShellAuthedMypageRoute: typeof ShellAuthedMypageRoute
+interface LayoutAuthedRouteChildren {
+  LayoutAuthedMypageRoute: typeof LayoutAuthedMypageRoute
 }
 
-const ShellAuthedRouteChildren: ShellAuthedRouteChildren = {
-  ShellAuthedMypageRoute: ShellAuthedMypageRoute,
+const LayoutAuthedRouteChildren: LayoutAuthedRouteChildren = {
+  LayoutAuthedMypageRoute: LayoutAuthedMypageRoute,
 }
 
-const ShellAuthedRouteWithChildren = ShellAuthedRoute._addFileChildren(
-  ShellAuthedRouteChildren,
+const LayoutAuthedRouteWithChildren = LayoutAuthedRoute._addFileChildren(
+  LayoutAuthedRouteChildren,
 )
 
-interface ShellRouteChildren {
-  ShellAuthedRoute: typeof ShellAuthedRouteWithChildren
-  ShellIndexRoute: typeof ShellIndexRoute
+interface LayoutRouteChildren {
+  LayoutAuthedRoute: typeof LayoutAuthedRouteWithChildren
+  LayoutIndexRoute: typeof LayoutIndexRoute
 }
 
-const ShellRouteChildren: ShellRouteChildren = {
-  ShellAuthedRoute: ShellAuthedRouteWithChildren,
-  ShellIndexRoute: ShellIndexRoute,
+const LayoutRouteChildren: LayoutRouteChildren = {
+  LayoutAuthedRoute: LayoutAuthedRouteWithChildren,
+  LayoutIndexRoute: LayoutIndexRoute,
 }
 
-const ShellRouteWithChildren = ShellRoute._addFileChildren(ShellRouteChildren)
+const LayoutRouteWithChildren =
+  LayoutRoute._addFileChildren(LayoutRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
-  ShellRoute: ShellRouteWithChildren,
+  LayoutRoute: LayoutRouteWithChildren,
   LoginRoute: LoginRoute,
   SignupRoute: SignupRoute,
 }

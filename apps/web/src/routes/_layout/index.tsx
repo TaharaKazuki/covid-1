@@ -5,7 +5,7 @@ import { Equalizer } from '../../components/ui/Equalizer'
 import { api } from '../../lib/api'
 import { EYEBROW, HEADLINE, LEAD, PAGE } from '../../styles/page'
 
-export const Route = createFileRoute('/_shell/')({
+export const Route = createFileRoute('/_layout/')({
   component: Home,
 })
 
