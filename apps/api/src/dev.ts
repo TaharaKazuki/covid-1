@@ -1,4 +1,5 @@
 import { createDb } from '@app/db'
+
 import { createApp } from './app'
 import { createAuth } from './auth'
 

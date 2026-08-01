@@ -1,6 +1,7 @@
 import { createPgliteDb } from '@app/db'
 import { Elysia, t } from 'elysia'
 import { beforeAll, describe, expect, it } from 'vitest'
+
 import { createApp, type App } from '../src/app'
 import { createAuth } from '../src/auth'
 import { errors } from '../src/errors'

@@ -1,5 +1,6 @@
 import { createPgliteDb } from '@app/db'
 import { beforeAll, describe, expect, it } from 'vitest'
+
 import { createApp, type App } from '../src/app'
 import { createAuth } from '../src/auth'
 

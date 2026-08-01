@@ -1,4 +1,5 @@
 import { createRouter } from '@tanstack/react-router'
+
 import { NotFoundPage, RouteErrorPage } from './components/ErrorStates'
 import { routeTree } from './routeTree.gen'
 

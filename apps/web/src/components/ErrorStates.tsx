@@ -1,6 +1,6 @@
 import { Link, type ErrorComponentProps } from '@tanstack/react-router'
-import pageStyles from '../styles/page.module.css'
-import styles from './ErrorStates.module.css'
+
+import { LEAD, PAGE } from '../styles/page'
 
 /**
  * Registered as the router-level defaults in router.tsx rather than on the root
@@ -13,9 +13,9 @@ import styles from './ErrorStates.module.css'
  */
 export function NotFoundPage() {
   return (
-    <main className={pageStyles.page}>
+    <main className={PAGE}>
       <h1>404 — ページが見つかりません</h1>
-      <p className={pageStyles.lead}>URLが変わったか、削除された可能性があります。</p>
+      <p className={LEAD}>URLが変わったか、削除された可能性があります。</p>
       <p>
         <Link to="/">トップへ戻る</Link>
       </p>
@@ -25,10 +25,12 @@ export function NotFoundPage() {
 
 export function RouteErrorPage({ error }: ErrorComponentProps) {
   return (
-    <main className={pageStyles.page}>
+    <main className={PAGE}>
       <h1>エラーが発生しました</h1>
-      <p className={pageStyles.lead}>時間をおいて再度お試しください。</p>
-      {import.meta.env.DEV ? <pre className={styles.detail}>{error.message}</pre> : null}
+      <p className={LEAD}>時間をおいて再度お試しください。</p>
+      {import.meta.env.DEV ? (
+        <pre className="my-4 text-[0.85rem] whitespace-pre-wrap text-danger">{error.message}</pre>
+      ) : null}
       <p>
         <Link to="/">トップへ戻る</Link>
       </p>

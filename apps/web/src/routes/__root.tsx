@@ -1,8 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createRootRoute, HeadContent, Outlet, Scripts } from '@tanstack/react-router'
 import { useState } from 'react'
+
 import { Header } from '../components/Header'
 import { fetchSession, type SessionUser } from '../lib/session'
+
 // `?url` so the stylesheet is emitted as a <link> in the SSR head rather than
 // injected after hydration — otherwise the first paint is unstyled.
 import globalCss from '../styles/global.css?url'

@@ -3,5 +3,9 @@
   "semi": false,
   "singleQuote": true,
   "printWidth": 100,
+  "sortImports": true,
+  "sortTailwindcss": {
+    "stylesheet": "apps/web/src/styles/global.css"
+  },
   "ignorePatterns": ["**/routeTree.gen.ts"]
 }
