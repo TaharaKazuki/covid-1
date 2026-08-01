@@ -27,7 +27,7 @@ export function AuthLayout({ tab, children }: { tab: 'login' | 'signup'; childre
             <br />
             耳から。
           </h1>
-          <p className="mt-5 max-w-[440px] text-[15px] leading-[2] text-panel-ink-muted">
+          <p className="mt-5 max-w-110 text-[15px] leading-loose text-panel-ink-muted">
             RSSを登録するだけで、AIが記事を要約し音声にします。通勤の10分で、今日の全体像を。
           </p>
         </div>
@@ -35,7 +35,7 @@ export function AuthLayout({ tab, children }: { tab: 'login' | 'signup'; childre
         <p className="relative text-xs text-panel-ink-subtle">© 2026 News Summary</p>
       </section>
 
-      <section className="flex flex-col justify-center border-hairline px-6 py-12 md:px-18 lg:border-l">
+      <section className="flex flex-col justify-center px-6 py-12 md:px-18">
         <div className="mx-auto w-full max-w-form">
           <div className="mb-9 flex border-b border-hairline text-[15px]">
             <AuthTab to="/login" current={tab === 'login'}>
