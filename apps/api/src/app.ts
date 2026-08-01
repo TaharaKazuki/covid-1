@@ -32,6 +32,9 @@ export function createApp({ auth, webOrigin }: AppDeps) {
       .use(
         openapi({
           path: '/openapi',
+          // Scalar is the plugin's default; `null` drops the UI and leaves only
+          // /openapi/json.
+          provider: 'swagger-ui',
           // Routes validated with a valibot schema are invisible here without
           // it: the plugin knows how to read TypeBox, and needs a converter for
           // anything else.

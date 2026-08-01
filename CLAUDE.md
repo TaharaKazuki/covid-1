@@ -41,6 +41,7 @@ Bunモノレポ(workspaces)。パッケージマネージャ・ランタイム�
 - 複数箇所で使う共通レイアウトのクラスは `apps/web/src/styles/page.ts` のような定数に切り出す(`@apply` はv4では非推奨)。それ以外はコンポーネントを抽出して `className` の羅列を閉じ込める
 - **リクエストのバリデーションは `packages/contracts` の valibot スキーマ1個を、APIとフォームが共有する**。Elysia は `body` に Standard Schema をそのまま取れる(`t.Object` でなくてよい)ので、同じオブジェクトがサーバーの検証になり、RHFのresolverにも渡せる。エラーメッセージもスキーマに書いた日本語がElysiaの422にそのまま出る。このパッケージはブラウザバンドルに入るので valibot 以外を import しない
 - **スキーマが源、OpenAPIは派生物**。`app.ts` の openapi プラグインに `mapJsonSchema: { valibot: toJsonSchema }` を渡すと制約が文書に載る(渡さないとvalibotのルートは文書から丸ごと消える)。**OpenAPIからフォーム用スキーマを生成しない** — 既に手元にあるオブジェクトを作り直すだけになる
+- OpenAPIのUIは `provider: 'swagger-ui'`(既定は `'scalar'`、`null` でUI無し)。`/openapi` で見る。ホスティングはしていない — リポジトリをprivateにするとFreeプランではGitHub Pagesが使えず、かつPro/Teamで公開できてもサイト自体は誰でも見られる(鍵をかけられるのはEnterprise Cloudのみ)ため
 - Better Auth のうちフォームから叩く2本(`sign-up/email` / `sign-in/email`)は `apps/api/src/routes/auth.ts` で明示的に宣言し、残りはcatch-allで委譲する。宣言した側はElysiaがボディを読んでしまうので、`auth.handler` へは `new Request` で詰め直す(`content-length` は消す)。catch-allはリクエストボディを記述できないため、OpenAPIには宣言した2本しか出ない
 - フォームは React Hook Form。制御コンポーネントにせず `register` の非制御で書く。**`useForm` に `defaultValues` を渡さない**(RHFはマウント時に default を DOM へ書き戻すため、ハイドレーション前に入力された値が消える。未指定なら逆に DOM から読む)。送信ボタンは `useHydrated()` が true になるまで disabled にする — Reactが繋がる前のクリックとEnterはネイティブGET送信になり、`register` が付ける `name` によって**パスワードがクエリ文字列に載る**
 - zodではなくvalibotなのは、better-authがzodに依存していてもクライアントバンドルには入らず純増になるため(gzip実測: zod 18.8KB / zod-mini 4.7KB / valibot 1.9KB / TypeBox 18.4KB)
