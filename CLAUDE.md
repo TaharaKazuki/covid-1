@@ -39,6 +39,8 @@ Bunモノレポ(workspaces)。パッケージマネージャ・ランタイム�
 - テーマの初期適用は `__root.tsx` のインラインscript(`THEME_INIT_SCRIPT`)で行う。選択値はlocalStorageにあり**サーバーが知り得ない**ため、Reactで当てると初回描画が一瞬ライトになる
 - アプリのヘッダーは `src/routes/_layout.tsx`(pathless layout)が持つ。認証画面はデザイン上ヘッダーを持たず自前でブランドを表示するため、`_layout` の外に置いている
 - 複数箇所で使う共通レイアウトのクラスは `apps/web/src/styles/page.ts` のような定数に切り出す(`@apply` はv4では非推奨)。それ以外はコンポーネントを抽出して `className` の羅列を閉じ込める
+- フォームは React Hook Form + valibot(スキーマは `apps/web/src/lib/authSchemas.ts`)。制御コンポーネントにせず `register` の非制御で書く。**`useForm` に `defaultValues` を渡さない**(RHFはマウント時に default を DOM へ書き戻すため、ハイドレーション前に入力された値が消える。未指定なら逆に DOM から読む)。送信ボタンは `useHydrated()` が true になるまで disabled にする — Reactが繋がる前のクリックとEnterはネイティブGET送信になり、`register` が付ける `name` によって**パスワードがクエリ文字列に載る**
+- バリデーションスキーマは手書きし、生成しない。Better Auth の `openAPI` プラグインで `/api/auth/*` は文書化できるが、リクエストボディが `format` も `minLength` も持たないため生成物は検証にならない(#23で実測)。zodではなくvalibotなのは、better-authがzodに依存していてもクライアントバンドルには入らず純増になるため(gzip実測: zod 18.8KB / zod-mini 4.7KB / valibot 1.9KB)
 - oxfmtは1回で「コード整形 + Tailwindクラスの並び替え(`sortTailwindcss`) + import整列(`sortImports`)」を行う。**`sortTailwindcss.stylesheet` にエントリCSSを指定しないと `@theme` のカスタムトークンが未知クラス扱いになり先頭に寄る**ので `.oxfmtrc.json` で指定している
 - エディタは保存時にoxfmtで整形する(`.vscode/settings.json`)。`oxc.oxc-vscode` 拡張が必要で、これは推奨拡張として `.vscode/extensions.json` に入れてある(拡張自体はツールを同梱せず、プロジェクトのoxfmtを呼ぶ)。Prettier / Biome を既定フォーマッタにすると同じファイルが別ルールで整形されるため `unwantedRecommendations` に入れている。言語ごとの `editor.defaultFormatter` も明示している(グローバル設定に負けないようにするため)
 - Tailwind v4は設定がCSS側にあるので、IntelliSenseに `tailwindCSS.experimental.configFile` でエントリCSSを教える。これが無いと `@theme` のトークンが補完・ホバーで認識されない

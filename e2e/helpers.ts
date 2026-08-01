@@ -3,10 +3,13 @@ import type { Page } from '@playwright/test'
 /**
  * Navigates and waits for TanStack Start to finish hydrating.
  *
- * Without this the suite is faster than hydration, and two things go wrong:
- * typing lands in the DOM but never reaches React state (controlled inputs
- * submit empty values), and clicking submit performs a native form submission
- * that reloads the page.
+ * Needed for interactions that have no pre-hydration equivalent — a React
+ * onClick such as the theme toggle does nothing until React is attached, and
+ * there is no attribute for Playwright to wait on.
+ *
+ * The auth forms no longer need this (#23): their inputs are uncontrolled, so
+ * early typing is read back from the DOM, and their submit button is disabled
+ * until hydration, which Playwright waits out on its own.
  *
  * `$_TSR` is the hydration barrier that Start inlines into the SSR payload; it
  * deletes itself once hydration completes and the stream ends. page.goto()

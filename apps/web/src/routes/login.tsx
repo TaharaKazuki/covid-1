@@ -1,9 +1,9 @@
 import { createFileRoute, useRouter } from '@tanstack/react-router'
-import { useState } from 'react'
 
 import { AuthForm, TextField } from '../components/AuthForm'
 import { AuthLayout } from '../components/AuthLayout'
 import { authClient } from '../lib/auth'
+import { loginSchema, type LoginValues } from '../lib/authSchemas'
 
 export const Route = createFileRoute('/login')({
   // Optional key (not `string | undefined`), so plain <Link to="/login"> stays
@@ -16,11 +16,9 @@ export const Route = createFileRoute('/login')({
 function LoginPage() {
   const router = useRouter()
   const { redirect } = Route.useSearch()
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
 
-  async function handleSubmit() {
-    const { error } = await authClient.signIn.email({ email, password })
+  async function handleSubmit(values: LoginValues) {
+    const { error } = await authClient.signIn.email(values)
     if (error) return 'メールアドレスまたはパスワードが違います'
 
     // Pull the new session into the root route context before navigating.
@@ -31,20 +29,23 @@ function LoginPage() {
 
   return (
     <AuthLayout tab="login">
-      <AuthForm submitLabel="ログイン" pendingLabel="ログイン中…" onSubmit={handleSubmit}>
-        <TextField
+      <AuthForm
+        schema={loginSchema}
+        submitLabel="ログイン"
+        pendingLabel="ログイン中…"
+        onSubmit={handleSubmit}
+      >
+        <TextField<LoginValues>
+          name="email"
           label="メールアドレス"
           type="email"
-          value={email}
-          onChange={setEmail}
           autoComplete="email"
           placeholder="you@example.com"
         />
-        <TextField
+        <TextField<LoginValues>
+          name="password"
           label="パスワード"
           type="password"
-          value={password}
-          onChange={setPassword}
           autoComplete="current-password"
           placeholder="••••••••"
         />
