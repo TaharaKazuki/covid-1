@@ -19,6 +19,9 @@ export function createAuth(db: Db, options: AuthOptions = {}) {
         verification: schema.verification,
       },
     }),
+    // Left at Better Auth's own 8 / 128. `signUpBody` in @app/contracts states
+    // the same limits and runs first, so this is only the backstop for any
+    // endpoint reached through the catch-all rather than a declared route.
     emailAndPassword: {
       enabled: true,
     },

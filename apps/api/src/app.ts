@@ -1,9 +1,11 @@
 import { cors } from '@elysiajs/cors'
 import { openapi } from '@elysiajs/openapi'
+import { toJsonSchema } from '@valibot/to-json-schema'
 import { Elysia, t } from 'elysia'
 
 import type { Auth } from './auth'
 import { ErrorResponse, errors } from './errors'
+import { authRoutes } from './routes/auth'
 
 export interface AppDeps {
   auth: Auth
@@ -30,12 +32,19 @@ export function createApp({ auth, webOrigin }: AppDeps) {
       .use(
         openapi({
           path: '/openapi',
+          // Scalar is the plugin's default; `null` drops the UI and leaves only
+          // /openapi/json.
+          provider: 'swagger-ui',
+          // Routes validated with a valibot schema are invisible here without
+          // it: the plugin knows how to read TypeBox, and needs a converter for
+          // anything else.
+          mapJsonSchema: { valibot: toJsonSchema },
           documentation: {
             info: {
               title: 'News Summary API',
               version: '0.1.0',
               description:
-                '認証は Better Auth が /api/auth/* を自前で処理するため、この文書には現れない。',
+                '/api/auth/* のうち、フォームから叩く新規登録とログインだけがここに現れる。残りは Better Auth へのcatch-allで、リクエストボディを記述できないため。',
             },
           },
         }),
@@ -59,9 +68,7 @@ export function createApp({ auth, webOrigin }: AppDeps) {
         response: t.Object({ status: t.Literal('ok') }),
         detail: { summary: 'ヘルスチェック' },
       })
-      // Better Auth handles everything under its basePath (/api/auth) itself,
-      // so forward the original Request without stripping the prefix.
-      .all('/api/auth/*', ({ request }) => auth.handler(request))
+      .use(authRoutes(auth))
       .get('/me', ({ user }) => ({ user }), {
         requireSession: true,
         response: {

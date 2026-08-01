@@ -26,8 +26,9 @@ Bunモノレポ(workspaces)。パッケージマネージャ・ランタイム�
 - `apps/web` — TanStack Start(SSR)+ TanStack Query。ルートは `src/routes/` のファイルベース。`src/routeTree.gen.ts` は自動生成(手で編集しない。oxfmtの対象外)。404とエラー画面は `src/components/ErrorStates.tsx` を `router.tsx` の `defaultNotFoundComponent` / `defaultErrorComponent` に登録している(ルートルートの `errorComponent` はroot自身のエラーしか捕まえないため)。セッションはSSR時に `src/lib/session.ts` で解決してルートルートの `context.user` に載せる。認証必須ルートは `src/routes/_layout/_authed.tsx`(pathless layout route)に `beforeLoad` のガードを1箇所だけ置き、保護ページは `src/routes/_layout/_authed/` 配下に置く(先頭の `_` はURLに現れないので `_layout/_authed/mypage.tsx` は `/mypage` のまま。新しい保護ページでガードを書き忘れる事故を防ぐ)
 - `apps/api` — ElysiaJS。`src/app.ts` がアプリ本体で、`export type App` をEden Treatyがwebから型として参照する(`apps/web/src/lib/api.ts`)。APIの変更は自動的にwebの型に反映される。ローカルは `src/dev.ts`(Bun)、Cloudflare Workersは `src/worker.ts` がエントリ
 - `packages/db` — Drizzleスキーマ(`src/schema.ts`)と接続ファクトリ。`DATABASE_URL` があればNeon、無ければPGlite(WASM Postgres)にフォールバックし、PGlite時は起動時に `migrations/` を自動適用する。スキーマ変更時は `bun run --cwd packages/db db:generate` でマイグレーションを生成してコミットする(DB接続不要)。Neonへの適用は `db:migrate`(要 `DATABASE_URL`)
-- 認証はBetter Auth。`apps/api/src/auth.ts` でDrizzleアダプタと共に生成し、Elysiaの `/api/auth/*` で `auth.handler` に委譲する(プレフィックスを剥がさずRequestをそのまま渡すこと)。認証必須エンドポイントはルート定義に `{ requireSession: true }` を付けると `user` / `session` がコンテキストに入り、未ログインなら401で止まる(`app.ts` の `requireSession` マクロ。例: `/me`)。web側は `better-auth/react` の `authClient`(`apps/web/src/lib/auth.ts`)
-- APIのエンドポイントには `t.Object` でリクエスト/レスポンススキーマを付ける(Eden Treaty経由でweb側の型精度に直結する)。エラー形式は `apps/api/src/errors.ts` の `errors` プラグインが `{ error, message? }` に統一する(プラグイン内のライフサイクルはデフォルトでlocalなので `as: 'global'` が必要)。ただし `/api/auth/*` の本文はBetter Authが持つため統一対象外。OpenAPIは `/openapi`(UI)と `/openapi/json`
+- 認証はBetter Auth。`apps/api/src/auth.ts` でDrizzleアダプタと共に生成し、`src/routes/auth.ts` が `auth.handler` に委譲する(プレフィックスを剥がさずRequestをそのまま渡すこと)。フォームから叩く2本だけ明示ルートで宣言し、残りは `.all('/api/auth/*')` で丸ごと委譲する。認証必須エンドポイントはルート定義に `{ requireSession: true }` を付けると `user` / `session` がコンテキストに入り、未ログインなら401で止まる(`app.ts` の `requireSession` マクロ。例: `/me`)。web側は `better-auth/react` の `authClient`(`apps/web/src/lib/auth.ts`)
+- APIのエンドポイントにはスキーマを付ける(Eden Treaty経由でweb側の型精度に直結する)。レスポンスは `t.Object`、**リクエストボディはフォームと共有する `packages/contracts` の valibot スキーマ**(下の規約を参照)。エラー形式は `apps/api/src/errors.ts` の `errors` プラグインが `{ error, message? }` に統一する(プラグイン内のライフサイクルはデフォルトでlocalなので `as: 'global'` が必要)。ただし catch-all 経由でBetter Authが直接返す本文は統一対象外。OpenAPIは `/openapi`(UI)と `/openapi/json`
+- `packages/contracts` — APIとフォームが共有するリクエストスキーマ(valibot)。**ブラウザバンドルに入るので valibot 以外を import しない**
 - `packages/llm` — LLMアダプタ層。`summarize(input)` インターフェースにプロバイダ(Gemini / Workers AI / Ollama / fake)を差し込む設計。実装は `LLM_PROVIDER` 環境変数で切り替え
 
 ## 規約・進め方
@@ -39,6 +40,12 @@ Bunモノレポ(workspaces)。パッケージマネージャ・ランタイム�
 - テーマの初期適用は `__root.tsx` のインラインscript(`THEME_INIT_SCRIPT`)で行う。選択値はlocalStorageにあり**サーバーが知り得ない**ため、Reactで当てると初回描画が一瞬ライトになる
 - アプリのヘッダーは `src/routes/_layout.tsx`(pathless layout)が持つ。認証画面はデザイン上ヘッダーを持たず自前でブランドを表示するため、`_layout` の外に置いている
 - 複数箇所で使う共通レイアウトのクラスは `apps/web/src/styles/page.ts` のような定数に切り出す(`@apply` はv4では非推奨)。それ以外はコンポーネントを抽出して `className` の羅列を閉じ込める
+- **リクエストのバリデーションは `packages/contracts` の valibot スキーマ1個を、APIとフォームが共有する**。Elysia は `body` に Standard Schema をそのまま取れる(`t.Object` でなくてよい)ので、同じオブジェクトがサーバーの検証になり、RHFのresolverにも渡せる。エラーメッセージもスキーマに書いた日本語がElysiaの422にそのまま出る。このパッケージはブラウザバンドルに入るので valibot 以外を import しない
+- **スキーマが源、OpenAPIは派生物**。`app.ts` の openapi プラグインに `mapJsonSchema: { valibot: toJsonSchema }` を渡すと制約が文書に載る(渡さないとvalibotのルートは文書から丸ごと消える)。**OpenAPIからフォーム用スキーマを生成しない** — 既に手元にあるオブジェクトを作り直すだけになる
+- OpenAPIのUIは `provider: 'swagger-ui'`(既定は `'scalar'`、`null` でUI無し)。`/openapi` で見る。ホスティングはしていない — リポジトリをprivateにするとFreeプランではGitHub Pagesが使えず、かつPro/Teamで公開できてもサイト自体は誰でも見られる(鍵をかけられるのはEnterprise Cloudのみ)ため
+- Better Auth のうちフォームから叩く2本(`sign-up/email` / `sign-in/email`)は `apps/api/src/routes/auth.ts` で明示的に宣言し、残りはcatch-allで委譲する。宣言した側はElysiaがボディを読んでしまうので、`auth.handler` へは `new Request` で詰め直す(`content-length` は消す)。catch-allはリクエストボディを記述できないため、OpenAPIには宣言した2本しか出ない
+- フォームは React Hook Form。制御コンポーネントにせず `register` の非制御で書く。**`useForm` に `defaultValues` を渡さない**(RHFはマウント時に default を DOM へ書き戻すため、ハイドレーション前に入力された値が消える。未指定なら逆に DOM から読む)。送信ボタンは `useHydrated()` が true になるまで disabled にする — Reactが繋がる前のクリックとEnterはネイティブGET送信になり、`register` が付ける `name` によって**パスワードがクエリ文字列に載る**
+- zodではなくvalibotなのは、better-authがzodに依存していてもクライアントバンドルには入らず純増になるため(gzip実測: zod 18.8KB / zod-mini 4.7KB / valibot 1.9KB / TypeBox 18.4KB)
 - oxfmtは1回で「コード整形 + Tailwindクラスの並び替え(`sortTailwindcss`) + import整列(`sortImports`)」を行う。**`sortTailwindcss.stylesheet` にエントリCSSを指定しないと `@theme` のカスタムトークンが未知クラス扱いになり先頭に寄る**ので `.oxfmtrc.json` で指定している
 - エディタは保存時にoxfmtで整形する(`.vscode/settings.json`)。`oxc.oxc-vscode` 拡張が必要で、これは推奨拡張として `.vscode/extensions.json` に入れてある(拡張自体はツールを同梱せず、プロジェクトのoxfmtを呼ぶ)。Prettier / Biome を既定フォーマッタにすると同じファイルが別ルールで整形されるため `unwantedRecommendations` に入れている。言語ごとの `editor.defaultFormatter` も明示している(グローバル設定に負けないようにするため)
 - Tailwind v4は設定がCSS側にあるので、IntelliSenseに `tailwindCSS.experimental.configFile` でエントリCSSを教える。これが無いと `@theme` のトークンが補完・ホバーで認識されない
@@ -48,4 +55,4 @@ Bunモノレポ(workspaces)。パッケージマネージャ・ランタイム�
 - フェーズ順(基盤 → 認証 → ニュース取得 → サマライズ → 音声化)はIssue #2を正とする
 - Neon / Cloudflare / Geminiの認証情報は未設定でもローカル起動とCIが通ることを維持する
 - テストは `apps/api/test`(Vitest)、`apps/web/test`(Vitest + Testing Library、jsdom)、`e2e/`(Playwright)の3層。CIはジョブを分割して並列実行する(`.github/workflows/ci.yml`、共通セットアップは `.github/actions/setup`)
-- E2Eでフォームを操作する前に `e2e/helpers.ts` の `gotoHydrated()` でハイドレーション完了を待つ。待たないと入力がDOMには入るがReactのstateに届かず(制御コンポーネントが空値を送信する)、送信ボタンもネイティブフォーム送信になってページが再読み込みされる
+- E2Eのフォーム操作は素の `page.goto()` でよい(非制御 + 送信ボタンのdisabledで、Playwrightの待機だけで足りる)。`e2e/helpers.ts` の `gotoHydrated()` が要るのは、ReactのonClickのように**ハイドレーション前に等価な挙動が無く、Playwrightが待てる属性も無い**操作だけ(テーマ切替など)
