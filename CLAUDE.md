@@ -35,7 +35,9 @@ Bunモノレポ(workspaces)。パッケージマネージャ・ランタイム�
 - Lint/Formatはoxlintとoxfmtのみ(ESLint/Prettierは導入しない)。ルールは `.oxlintrc.json`、スタイルは `.oxfmtrc.json` に従う。`react-perf` プラグインは意図的に無効(インライン `style` とインラインハンドラを大量に警告するため)
 - スタイルはTailwind CSS v4。インライン `style` 属性とCSS Modulesは使わない。設定はJSではなくCSSで、`apps/web/src/styles/global.css` の `@theme` にデザイントークンを置く。**`max-w-*` は `--container-*` 名前空間を読む**(`--width-*` では認識されない)。素の値を直接書かずトークン由来のユーティリティ(`text-ink-muted` / `max-w-page` など)を使う。プリフライトで足りない要素既定だけ `@layer base` で補う。グローバルCSSは `__root.tsx` で `?url` importして `head.links` に載せる(SSRのheadに `<link>` を出すため)
 - 複数箇所で使う共通レイアウトのクラスは `apps/web/src/styles/page.ts` のような定数に切り出す(`@apply` はv4では非推奨)。それ以外はコンポーネントを抽出して `className` の羅列を閉じ込める
-- クラスの並び順は `bun run format` が自動整列する(oxfmtの `sortTailwindcss`。`prettier-plugin-tailwindcss` と同じアルゴリズム)。**`stylesheet` にエントリCSSを指定しないと `@theme` のカスタムトークンが未知クラス扱いになり先頭に寄る**ので、`.oxfmtrc.json` で指定している
+- oxfmtは1回で「コード整形 + Tailwindクラスの並び替え(`sortTailwindcss`) + import整列(`sortImports`)」を行う。**`sortTailwindcss.stylesheet` にエントリCSSを指定しないと `@theme` のカスタムトークンが未知クラス扱いになり先頭に寄る**ので `.oxfmtrc.json` で指定している
+- エディタは保存時にoxfmtで整形する(`.vscode/settings.json`)。`oxc.oxc-vscode` 拡張が必要で、これは推奨拡張として `.vscode/extensions.json` に入れてある(拡張自体はツールを同梱せず、プロジェクトのoxfmtを呼ぶ)。Prettier / Biome を既定フォーマッタにすると同じファイルが別ルールで整形されるため `unwantedRecommendations` に入れている。言語ごとの `editor.defaultFormatter` も明示している(グローバル設定に負けないようにするため)
+- Tailwind v4は設定がCSS側にあるので、IntelliSenseに `tailwindCSS.experimental.configFile` でエントリCSSを教える。これが無いと `@theme` のトークンが補完・ホバーで認識されない
 - commit前に `.githooks/pre-commit` が lint と format:check を実行する(`core.hooksPath` はpostinstallで設定。緊急時は `--no-verify`)
 - 環境変数はリポジトリ直下の `.env` 1ファイルに集約する。`apps/api` は cwd が異なるため `--env-file=../../.env` で明示的に読み、`apps/web` は `vite.config.ts` の `envDir` で参照する。`.env` の空値は「未設定」として扱う(`??` ではなく `||` を使う)
 - featureブランチ(例: `feature/1-monorepo-foundation`)で作業し、PR本文に `Refs #2` でIssueと紐付ける

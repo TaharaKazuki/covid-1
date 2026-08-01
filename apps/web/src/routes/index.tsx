@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
+
 import { api } from '../lib/api'
 import { LEAD, PAGE } from '../styles/page'
 

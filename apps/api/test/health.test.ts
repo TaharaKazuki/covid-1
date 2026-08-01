@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import { createApp } from '../src/app'
 import type { Auth } from '../src/auth'
 

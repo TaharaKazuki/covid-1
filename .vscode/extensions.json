@@ -1,0 +1,12 @@
+{
+  "recommendations": [
+    // Runs the project's oxfmt / oxlint. Required for format-on-save.
+    "oxc.oxc-vscode",
+    // Class completion, and the hover that shows the CSS a utility generates.
+    "bradlc.vscode-tailwindcss"
+  ],
+  // Not "do not install" — only "do not use them here". This project formats
+  // with oxfmt only (see CLAUDE.md), and leaving one of these as the default
+  // formatter silently reformats files against the committed style.
+  "unwantedRecommendations": ["esbenp.prettier-vscode", "biomejs.biome"]
+}

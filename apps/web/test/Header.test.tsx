@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-router'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+
 import { Header } from '../src/components/Header'
 import type { SessionUser } from '../src/lib/session'
 

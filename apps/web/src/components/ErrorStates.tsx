@@ -1,4 +1,5 @@
 import { Link, type ErrorComponentProps } from '@tanstack/react-router'
+
 import { LEAD, PAGE } from '../styles/page'
 
 /**

@@ -1,6 +1,7 @@
 import { cors } from '@elysiajs/cors'
 import { openapi } from '@elysiajs/openapi'
 import { Elysia, t } from 'elysia'
+
 import type { Auth } from './auth'
 import { ErrorResponse, errors } from './errors'
 

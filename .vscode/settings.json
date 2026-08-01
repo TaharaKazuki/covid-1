@@ -1,3 +1,28 @@
 {
-  "cSpell.words": ["elysiajs"]
+  "cSpell.words": ["elysiajs", "oxfmt", "oxfmtrc", "oxlint", "oxlintrc", "pglite", "tanstack"],
+
+  // Format on save with oxfmt — the same binary `bun run format` and the
+  // pre-commit hook use, so the editor and CI never disagree. This also applies
+  // the Tailwind class sorter and the import sorter from .oxfmtrc.json.
+  //
+  // Requires the "oxc.oxc-vscode" extension (see extensions.json). The
+  // extension does not bundle the tools; it drives the project's own oxfmt.
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "oxc.oxc-vscode",
+
+  // Also set per language: a globally configured formatter (Prettier / Biome)
+  // can otherwise still win for a specific language.
+  "[javascript]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+  "[javascriptreact]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+  "[typescript]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+  "[typescriptreact]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+  "[json]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+  "[jsonc]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+  "[css]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+  "[markdown]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+
+  // Tailwind v4 keeps its config in CSS, so point IntelliSense at the entry
+  // stylesheet — otherwise the @theme tokens (text-ink-muted, max-w-page …)
+  // are not recognised for completion or hover.
+  "tailwindCSS.experimental.configFile": "apps/web/src/styles/global.css"
 }

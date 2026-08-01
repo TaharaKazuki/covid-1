@@ -1,5 +1,5 @@
-import { treaty } from '@elysiajs/eden'
 import type { App } from '@app/api'
+import { treaty } from '@elysiajs/eden'
 
 // `||` rather than `??`: an empty VITE_API_URL in .env must fall back too.
 export const apiBaseUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000'
