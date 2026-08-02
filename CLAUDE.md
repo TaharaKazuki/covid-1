@@ -45,6 +45,8 @@ Bunモノレポ(workspaces)。パッケージマネージャ・ランタイム�
 - OpenAPIのUIは `provider: 'swagger-ui'`(既定は `'scalar'`、`null` でUI無し)。`/openapi` で見る。ホスティングはしていない — リポジトリをprivateにするとFreeプランではGitHub Pagesが使えず、かつPro/Teamで公開できてもサイト自体は誰でも見られる(鍵をかけられるのはEnterprise Cloudのみ)ため
 - Better Auth のうちフォームから叩く2本(`sign-up/email` / `sign-in/email`)は `apps/api/src/routes/auth.ts` で明示的に宣言し、残りはcatch-allで委譲する。宣言した側はElysiaがボディを読んでしまうので、`auth.handler` へは `new Request` で詰め直す(`content-length` は消す)。catch-allはリクエストボディを記述できないため、OpenAPIには宣言した2本しか出ない
 - フォームは React Hook Form。制御コンポーネントにせず `register` の非制御で書く。**`useForm` に `defaultValues` を渡さない**(RHFはマウント時に default を DOM へ書き戻すため、ハイドレーション前に入力された値が消える。未指定なら逆に DOM から読む)。送信ボタンは `useHydrated()` が true になるまで disabled にする — Reactが繋がる前のクリックとEnterはネイティブGET送信になり、`register` が付ける `name` によって**パスワードがクエリ文字列に載る**
+- **ハイドレーション待ちは自作しない。`@tanstack/react-router` の `useHydrated()` と `ClientOnly` を使う**(`useSyncExternalStore` で同じものを書けてしまうが車輪の再発明)。localStorageのようにサーバーが知り得ない値を読むコンポーネントは `ClientOnly` で包む。包んだ内側はハイドレーション後にしかマウントされないので、`useState(readStoredTheme)` のように描画中に読んでよい(`useTheme` がこれ)
+- Reactに依存するフックは `apps/web/src/hooks/`、それ以外(外部との接続・純粋関数)は `apps/web/src/lib/`
 - zodではなくvalibotなのは、better-authがzodに依存していてもクライアントバンドルには入らず純増になるため(gzip実測: zod 18.8KB / zod-mini 4.7KB / valibot 1.9KB / TypeBox 18.4KB)
 - oxfmtは1回で「コード整形 + Tailwindクラスの並び替え(`sortTailwindcss`) + import整列(`sortImports`)」を行う。**`sortTailwindcss.stylesheet` にエントリCSSを指定しないと `@theme` のカスタムトークンが未知クラス扱いになり先頭に寄る**ので `.oxfmtrc.json` で指定している
 - エディタは保存時にoxfmtで整形する(`.vscode/settings.json`)。`oxc.oxc-vscode` 拡張が必要で、これは推奨拡張として `.vscode/extensions.json` に入れてある(拡張自体はツールを同梱せず、プロジェクトのoxfmtを呼ぶ)。Prettier / Biome を既定フォーマッタにすると同じファイルが別ルールで整形されるため `unwantedRecommendations` に入れている。言語ごとの `editor.defaultFormatter` も明示している(グローバル設定に負けないようにするため)
