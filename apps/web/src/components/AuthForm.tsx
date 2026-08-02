@@ -1,10 +1,10 @@
 import { valibotResolver } from '@hookform/resolvers/valibot'
+import { useHydrated } from '@tanstack/react-router'
 import { useId, useState, type ReactNode } from 'react'
 import { FormProvider, useFormContext, useForm, type FieldValues, type Path } from 'react-hook-form'
 import type { GenericSchema } from 'valibot'
 
 import { cx } from '../lib/cx'
-import { useHydrated } from '../lib/useHydrated'
 import { Button } from './ui/Button'
 
 /**
