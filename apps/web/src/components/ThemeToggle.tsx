@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { ClientOnly } from '@tanstack/react-router'
 
+import { useTheme } from '../hooks/useTheme'
 import { cx } from '../lib/cx'
-import { applyTheme, readStoredTheme, THEME_CHOICES, type ThemeChoice } from '../lib/theme'
+import { THEME_CHOICES, type ThemeChoice } from '../lib/theme'
 
 const LABELS: Record<ThemeChoice, string> = {
   light: '☀ ライト',
@@ -12,30 +13,21 @@ const LABELS: Record<ThemeChoice, string> = {
 /**
  * The ライト / ダーク / 自動 switch from the settings screen.
  *
- * Renders nothing until mounted: the stored choice lives in localStorage, so
- * the server has no way to know which segment is selected, and rendering a
- * guess would make React's hydration disagree with the DOM.
+ * ClientOnly because the stored choice lives in localStorage: the server cannot
+ * know which segment is selected, and rendering a guess would make React's
+ * hydration disagree with the DOM. The fallback holds the row's height so the
+ * header does not shift when the real control appears.
  */
 export function ThemeToggle() {
-  const [choice, setChoice] = useState<ThemeChoice | null>(null)
+  return (
+    <ClientOnly fallback={<div className="h-7.5" aria-hidden="true" />}>
+      <ThemeSwitch />
+    </ClientOnly>
+  )
+}
 
-  useEffect(() => {
-    setChoice(readStoredTheme())
-  }, [])
-
-  // Follow the OS while on "自動".
-  useEffect(() => {
-    if (choice !== 'system') return
-
-    const media = window.matchMedia('(prefers-color-scheme: dark)')
-    const sync = () => applyTheme('system')
-    media.addEventListener('change', sync)
-    return () => media.removeEventListener('change', sync)
-  }, [choice])
-
-  if (choice === null) {
-    return <div className="h-[30px]" aria-hidden="true" />
-  }
+function ThemeSwitch() {
+  const { choice, select } = useTheme()
 
   return (
     // fieldset rather than a div with role="group": same semantics, and it is
@@ -47,10 +39,7 @@ export function ThemeToggle() {
           key={value}
           type="button"
           aria-pressed={choice === value}
-          onClick={() => {
-            setChoice(value)
-            applyTheme(value)
-          }}
+          onClick={() => select(value)}
           className={cx(
             'px-3 py-1.5 font-medium',
             choice === value ? 'bg-accent text-on-accent' : 'text-ink-muted hover:opacity-70',
