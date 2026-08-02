@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet } from '@tanstack/react-router'
 
-import { Header } from '../components/Header'
+import { Header } from '../../components/Header'
 
 /**
  * The app chrome — everything that sits above the routed page. Pathless, so it

@@ -9,14 +9,14 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as LayoutRouteImport } from './routes/_layout'
+import { Route as LayoutRouteRouteImport } from './routes/_layout/route'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as LayoutIndexRouteImport } from './routes/_layout/index'
-import { Route as LayoutAuthedRouteImport } from './routes/_layout/_authed'
+import { Route as LayoutAuthedRouteRouteImport } from './routes/_layout/_authed/route'
 import { Route as LayoutAuthedMypageRouteImport } from './routes/_layout/_authed/mypage'
 
-const LayoutRoute = LayoutRouteImport.update({
+const LayoutRouteRoute = LayoutRouteRouteImport.update({
   id: '/_layout',
   getParentRoute: () => rootRouteImport,
 } as any)
@@ -33,16 +33,16 @@ const SignupRoute = SignupRouteImport.update({
 const LayoutIndexRoute = LayoutIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => LayoutRoute,
+  getParentRoute: () => LayoutRouteRoute,
 } as any)
-const LayoutAuthedRoute = LayoutAuthedRouteImport.update({
+const LayoutAuthedRouteRoute = LayoutAuthedRouteRouteImport.update({
   id: '/_authed',
-  getParentRoute: () => LayoutRoute,
+  getParentRoute: () => LayoutRouteRoute,
 } as any)
 const LayoutAuthedMypageRoute = LayoutAuthedMypageRouteImport.update({
   id: '/mypage',
   path: '/mypage',
-  getParentRoute: () => LayoutAuthedRoute,
+  getParentRoute: () => LayoutAuthedRouteRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -59,10 +59,10 @@ export interface FileRoutesByTo {
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/_layout': typeof LayoutRouteWithChildren
+  '/_layout': typeof LayoutRouteRouteWithChildren
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
-  '/_layout/_authed': typeof LayoutAuthedRouteWithChildren
+  '/_layout/_authed': typeof LayoutAuthedRouteRouteWithChildren
   '/_layout/': typeof LayoutIndexRoute
   '/_layout/_authed/mypage': typeof LayoutAuthedMypageRoute
 }
@@ -82,7 +82,7 @@ export interface FileRouteTypes {
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  LayoutRoute: typeof LayoutRouteWithChildren
+  LayoutRouteRoute: typeof LayoutRouteRouteWithChildren
   LoginRoute: typeof LoginRoute
   SignupRoute: typeof SignupRoute
 }
@@ -93,7 +93,7 @@ declare module '@tanstack/react-router' {
       id: '/_layout'
       path: ''
       fullPath: '/'
-      preLoaderRoute: typeof LayoutRouteImport
+      preLoaderRoute: typeof LayoutRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -115,52 +115,52 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof LayoutIndexRouteImport
-      parentRoute: typeof LayoutRoute
+      parentRoute: typeof LayoutRouteRoute
     }
     '/_layout/_authed': {
       id: '/_layout/_authed'
       path: ''
       fullPath: '/'
-      preLoaderRoute: typeof LayoutAuthedRouteImport
-      parentRoute: typeof LayoutRoute
+      preLoaderRoute: typeof LayoutAuthedRouteRouteImport
+      parentRoute: typeof LayoutRouteRoute
     }
     '/_layout/_authed/mypage': {
       id: '/_layout/_authed/mypage'
       path: '/mypage'
       fullPath: '/mypage'
       preLoaderRoute: typeof LayoutAuthedMypageRouteImport
-      parentRoute: typeof LayoutAuthedRoute
+      parentRoute: typeof LayoutAuthedRouteRoute
     }
   }
 }
 
-interface LayoutAuthedRouteChildren {
+interface LayoutAuthedRouteRouteChildren {
   LayoutAuthedMypageRoute: typeof LayoutAuthedMypageRoute
 }
 
-const LayoutAuthedRouteChildren: LayoutAuthedRouteChildren = {
+const LayoutAuthedRouteRouteChildren: LayoutAuthedRouteRouteChildren = {
   LayoutAuthedMypageRoute: LayoutAuthedMypageRoute,
 }
 
-const LayoutAuthedRouteWithChildren = LayoutAuthedRoute._addFileChildren(
-  LayoutAuthedRouteChildren,
-)
+const LayoutAuthedRouteRouteWithChildren =
+  LayoutAuthedRouteRoute._addFileChildren(LayoutAuthedRouteRouteChildren)
 
-interface LayoutRouteChildren {
-  LayoutAuthedRoute: typeof LayoutAuthedRouteWithChildren
+interface LayoutRouteRouteChildren {
+  LayoutAuthedRouteRoute: typeof LayoutAuthedRouteRouteWithChildren
   LayoutIndexRoute: typeof LayoutIndexRoute
 }
 
-const LayoutRouteChildren: LayoutRouteChildren = {
-  LayoutAuthedRoute: LayoutAuthedRouteWithChildren,
+const LayoutRouteRouteChildren: LayoutRouteRouteChildren = {
+  LayoutAuthedRouteRoute: LayoutAuthedRouteRouteWithChildren,
   LayoutIndexRoute: LayoutIndexRoute,
 }
 
-const LayoutRouteWithChildren =
-  LayoutRoute._addFileChildren(LayoutRouteChildren)
+const LayoutRouteRouteWithChildren = LayoutRouteRoute._addFileChildren(
+  LayoutRouteRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
-  LayoutRoute: LayoutRouteWithChildren,
+  LayoutRouteRoute: LayoutRouteRouteWithChildren,
   LoginRoute: LoginRoute,
   SignupRoute: SignupRoute,
 }

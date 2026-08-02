@@ -23,7 +23,7 @@ bun run build         # webの本番ビルド(SSR含む)
 
 Bunモノレポ(workspaces)。パッケージマネージャ・ランタイムともにBunを使う(npm/yarnは使わない)。
 
-- `apps/web` — TanStack Start(SSR)+ TanStack Query。ルートは `src/routes/` のファイルベース。`src/routeTree.gen.ts` は自動生成(手で編集しない。oxfmtの対象外)。404とエラー画面は `src/components/ErrorStates.tsx` を `router.tsx` の `defaultNotFoundComponent` / `defaultErrorComponent` に登録している(ルートルートの `errorComponent` はroot自身のエラーしか捕まえないため)。セッションはSSR時に `src/lib/session.ts` で解決してルートルートの `context.user` に載せる。認証必須ルートは `src/routes/_layout/_authed.tsx`(pathless layout route)に `beforeLoad` のガードを1箇所だけ置き、保護ページは `src/routes/_layout/_authed/` 配下に置く(先頭の `_` はURLに現れないので `_layout/_authed/mypage.tsx` は `/mypage` のまま。新しい保護ページでガードを書き忘れる事故を防ぐ)
+- `apps/web` — TanStack Start(SSR)+ TanStack Query。ルートは `src/routes/` のファイルベース。`src/routeTree.gen.ts` は自動生成(手で編集しない。oxfmtの対象外)。404とエラー画面は `src/components/ErrorStates.tsx` を `router.tsx` の `defaultNotFoundComponent` / `defaultErrorComponent` に登録している(ルートルートの `errorComponent` はroot自身のエラーしか捕まえないため)。セッションはSSR時に `src/lib/session.ts` で解決してルートルートの `context.user` に載せる。認証必須ルートは `src/routes/_layout/_authed/route.tsx` に `beforeLoad` のガードを1箇所だけ置き、保護ページは同じフォルダに置く(新しい保護ページでガードを書き忘れる事故を防ぐ)
 - `apps/api` — ElysiaJS。`src/app.ts` がアプリ本体で、`export type App` をEden Treatyがwebから型として参照する(`apps/web/src/lib/api.ts`)。APIの変更は自動的にwebの型に反映される。ローカルは `src/dev.ts`(Bun)、Cloudflare Workersは `src/worker.ts` がエントリ
 - `packages/db` — Drizzleスキーマ(`src/schema.ts`)と接続ファクトリ。`DATABASE_URL` があればNeon、無ければPGlite(WASM Postgres)にフォールバックし、PGlite時は起動時に `migrations/` を自動適用する。スキーマ変更時は `bun run --cwd packages/db db:generate` でマイグレーションを生成してコミットする(DB接続不要)。Neonへの適用は `db:migrate`(要 `DATABASE_URL`)
 - 認証はBetter Auth。`apps/api/src/auth.ts` でDrizzleアダプタと共に生成し、`src/routes/auth.ts` が `auth.handler` に委譲する(プレフィックスを剥がさずRequestをそのまま渡すこと)。フォームから叩く2本だけ明示ルートで宣言し、残りは `.all('/api/auth/*')` で丸ごと委譲する。認証必須エンドポイントはルート定義に `{ requireSession: true }` を付けると `user` / `session` がコンテキストに入り、未ログインなら401で止まる(`app.ts` の `requireSession` マクロ。例: `/me`)。web側は `better-auth/react` の `authClient`(`apps/web/src/lib/auth.ts`)
@@ -38,7 +38,9 @@ Bunモノレポ(workspaces)。パッケージマネージャ・ランタイム�
 - デザインは Claude Design の[プロジェクト](https://claude.ai/design/p/38d8288b-a997-4250-9dbb-6ba13d4169ed)(`News Summary Designs.dc.html`)が正。色・余白・書体は必ず `@theme` のトークン経由で参照する
 - ライト/ダークは `.dark` クラス駆動(`@custom-variant dark`)。**セマンティックなトークン名**(`bg-canvas` / `text-ink` / `border-hairline`)を使い、`.dark` 側で同じ変数を再定義しているので`dark:` バリアントは基本不要。認証画面のダークパネルだけはテーマに依らず固定なので `panel-*` を使う
 - テーマの初期適用は `__root.tsx` のインラインscript(`THEME_INIT_SCRIPT`)で行う。選択値はlocalStorageにあり**サーバーが知り得ない**ため、Reactで当てると初回描画が一瞬ライトになる
-- アプリのヘッダーは `src/routes/_layout.tsx`(pathless layout)が持つ。認証画面はデザイン上ヘッダーを持たず自前でブランドを表示するため、`_layout` の外に置いている
+- **ルートはディレクトリ形式で書く**。囲む側は `_layout/route.tsx` のように**フォルダの中**の `route.tsx`(Next の `layout.tsx` と同じ位置)。`_layout.tsx` と `_layout/` を並べる書き方もできるが、包む側がフォルダの外に居て分かりにくいので使わない。対応は Next の `layout.tsx`→`route.tsx`、`page.tsx`→`index.tsx`、`(group)/`→`_prefix/`
+- 先頭が `_` のフォルダはURLに現れない。`_layout/_authed/mypage.tsx` は `/mypage`
+- アプリのヘッダーは `src/routes/_layout/route.tsx` が持つ。認証画面はデザイン上ヘッダーを持たず自前でブランドを表示するため、`_layout/` の外に置いている
 - 複数箇所で使う共通レイアウトのクラスは `apps/web/src/styles/page.ts` のような定数に切り出す(`@apply` はv4では非推奨)。それ以外はコンポーネントを抽出して `className` の羅列を閉じ込める
 - **リクエストのバリデーションは `packages/contracts` の valibot スキーマ1個を、APIとフォームが共有する**。Elysia は `body` に Standard Schema をそのまま取れる(`t.Object` でなくてよい)ので、同じオブジェクトがサーバーの検証になり、RHFのresolverにも渡せる。エラーメッセージもスキーマに書いた日本語がElysiaの422にそのまま出る。このパッケージはブラウザバンドルに入るので valibot 以外を import しない
 - **スキーマが源、OpenAPIは派生物**。`app.ts` の openapi プラグインに `mapJsonSchema: { valibot: toJsonSchema }` を渡すと制約が文書に載る(渡さないとvalibotのルートは文書から丸ごと消える)。**OpenAPIからフォーム用スキーマを生成しない** — 既に手元にあるオブジェクトを作り直すだけになる
