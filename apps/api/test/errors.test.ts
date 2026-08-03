@@ -11,7 +11,7 @@ describe('unified error responses', () => {
 
   beforeAll(async () => {
     const db = await createPgliteDb()
-    app = createApp({ auth: createAuth(db, { secret: 'test-secret' }) })
+    app = createApp({ auth: createAuth(db, { secret: 'test-secret' }), db })
   })
 
   it('returns the unified shape for an unknown route', async () => {
@@ -71,7 +71,7 @@ describe('openapi document', () => {
 
   beforeAll(async () => {
     const db = await createPgliteDb()
-    app = createApp({ auth: createAuth(db, { secret: 'test-secret' }) })
+    app = createApp({ auth: createAuth(db, { secret: 'test-secret' }), db })
   })
 
   it('serves a document describing the app routes', async () => {

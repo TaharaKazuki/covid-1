@@ -15,6 +15,7 @@ import { Route as SignupRouteImport } from './routes/signup'
 import { Route as LayoutIndexRouteImport } from './routes/_layout/index'
 import { Route as LayoutAuthedRouteRouteImport } from './routes/_layout/_authed/route'
 import { Route as LayoutAuthedMypageRouteImport } from './routes/_layout/_authed/mypage'
+import { Route as LayoutNewsArticleIdRouteImport } from './routes/_layout/news/$articleId'
 
 const LayoutRouteRoute = LayoutRouteRouteImport.update({
   id: '/_layout',
@@ -44,18 +45,25 @@ const LayoutAuthedMypageRoute = LayoutAuthedMypageRouteImport.update({
   path: '/mypage',
   getParentRoute: () => LayoutAuthedRouteRoute,
 } as any)
+const LayoutNewsArticleIdRoute = LayoutNewsArticleIdRouteImport.update({
+  id: '/news/$articleId',
+  path: '/news/$articleId',
+  getParentRoute: () => LayoutRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof LayoutIndexRoute
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
   '/mypage': typeof LayoutAuthedMypageRoute
+  '/news/$articleId': typeof LayoutNewsArticleIdRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
   '/': typeof LayoutIndexRoute
   '/mypage': typeof LayoutAuthedMypageRoute
+  '/news/$articleId': typeof LayoutNewsArticleIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -65,12 +73,13 @@ export interface FileRoutesById {
   '/_layout/_authed': typeof LayoutAuthedRouteRouteWithChildren
   '/_layout/': typeof LayoutIndexRoute
   '/_layout/_authed/mypage': typeof LayoutAuthedMypageRoute
+  '/_layout/news/$articleId': typeof LayoutNewsArticleIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/signup' | '/mypage'
+  fullPaths: '/' | '/login' | '/signup' | '/mypage' | '/news/$articleId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/login' | '/signup' | '/' | '/mypage'
+  to: '/login' | '/signup' | '/' | '/mypage' | '/news/$articleId'
   id:
     | '__root__'
     | '/_layout'
@@ -79,6 +88,7 @@ export interface FileRouteTypes {
     | '/_layout/_authed'
     | '/_layout/'
     | '/_layout/_authed/mypage'
+    | '/_layout/news/$articleId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -131,6 +141,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutAuthedMypageRouteImport
       parentRoute: typeof LayoutAuthedRouteRoute
     }
+    '/_layout/news/$articleId': {
+      id: '/_layout/news/$articleId'
+      path: '/news/$articleId'
+      fullPath: '/news/$articleId'
+      preLoaderRoute: typeof LayoutNewsArticleIdRouteImport
+      parentRoute: typeof LayoutRouteRoute
+    }
   }
 }
 
@@ -148,11 +165,13 @@ const LayoutAuthedRouteRouteWithChildren =
 interface LayoutRouteRouteChildren {
   LayoutAuthedRouteRoute: typeof LayoutAuthedRouteRouteWithChildren
   LayoutIndexRoute: typeof LayoutIndexRoute
+  LayoutNewsArticleIdRoute: typeof LayoutNewsArticleIdRoute
 }
 
 const LayoutRouteRouteChildren: LayoutRouteRouteChildren = {
   LayoutAuthedRouteRoute: LayoutAuthedRouteRouteWithChildren,
   LayoutIndexRoute: LayoutIndexRoute,
+  LayoutNewsArticleIdRoute: LayoutNewsArticleIdRoute,
 }
 
 const LayoutRouteRouteWithChildren = LayoutRouteRoute._addFileChildren(

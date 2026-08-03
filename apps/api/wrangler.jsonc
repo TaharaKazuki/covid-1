@@ -4,5 +4,8 @@
   "main": "src/worker.ts",
   "compatibility_date": "2026-07-01",
   // Secrets (DATABASE_URL, GEMINI_API_KEY) are set via `wrangler secret put` once accounts are provisioned.
-  // Cron triggers for daily news fetch are added in Phase 3.
+  // 毎朝6時(JST)のニュース取得。cronはUTCで評価されるので 21:00 UTC = 翌6:00 JST。
+  "triggers": {
+    "crons": ["0 21 * * *"],
+  },
 }
