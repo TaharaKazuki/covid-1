@@ -12,3 +12,7 @@ const result = await ingestNews(db)
 console.log(
   `news ingest: ${result.inserted} inserted / ${result.fetched} fetched from ${result.sources} sources`,
 )
+
+// PGliteは開いたままだとイベントループを掴み続けるので、取り込みが終わっても
+// プロセスが返らない(パイプ越しだと出力すら見えない)。明示的に終える。
+process.exit(0)

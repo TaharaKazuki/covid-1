@@ -20,6 +20,7 @@
     "typecheck": "bun run --filter '*' typecheck && tsc --noEmit -p tsconfig.e2e.json",
     "test": "bun run --filter '*' test",
     "test:e2e": "playwright test",
+    "db:studio": "bun run --cwd packages/db db:studio",
     "ingest": "bun run --cwd apps/api ingest"
   },
   "devDependencies": {

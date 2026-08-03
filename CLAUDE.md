@@ -15,6 +15,7 @@ bun run typecheck     # tsc --noEmit(全ワークスペース + e2e)
 bun run test          # vitest(apps/api + apps/web)
 bun run test:e2e      # Playwright(サーバーは自動起動。要 bunx playwright install chromium)
 bun run build         # webの本番ビルド(SSR含む)
+bun run db:studio     # Drizzle StudioでDBを見る(要: bun run dev を停止)
 bun run ingest        # ニュースの手動取得(本番はWorkerのCronが毎朝6時JSTに実行)
 
 ```
@@ -27,7 +28,7 @@ Bunモノレポ(workspaces)。パッケージマネージャ・ランタイム�
 
 - `apps/web` — TanStack Start(SSR)+ TanStack Query。ルートは `src/routes/` のファイルベース。`src/routeTree.gen.ts` は自動生成(手で編集しない。oxfmtの対象外)。404とエラー画面は `src/components/ErrorStates.tsx` を `router.tsx` の `defaultNotFoundComponent` / `defaultErrorComponent` に登録している(ルートルートの `errorComponent` はroot自身のエラーしか捕まえないため)。セッションはSSR時に `src/lib/session.ts` で解決してルートルートの `context.user` に載せる。認証必須ルートは `src/routes/_layout/_authed/route.tsx` に `beforeLoad` のガードを1箇所だけ置き、保護ページは同じフォルダに置く(新しい保護ページでガードを書き忘れる事故を防ぐ)
 - `apps/api` — ElysiaJS。`src/app.ts` がアプリ本体で、`export type App` をEden Treatyがwebから型として参照する(`apps/web/src/lib/api.ts`)。APIの変更は自動的にwebの型に反映される。ローカルは `src/dev.ts`(Bun)、Cloudflare Workersは `src/worker.ts` がエントリ。ニュース取得は `src/news/ingest.ts`(RSS→articles、URLのunique indexで重複排除)で、Workerの `scheduled`(Cron)とローカルの `bun run ingest` が同じ関数を呼ぶ。ソース追加はsourcesテーブルに行を足すだけ(スクレイピングはしない、RSSのみ)
-- `packages/db` — Drizzleスキーマ(`src/schema.ts`)と接続ファクトリ。`DATABASE_URL` があればNeon、無ければPGlite(WASM Postgres)にフォールバックし、PGlite時は起動時に `migrations/` を自動適用する。スキーマ変更時は `bun run --cwd packages/db db:generate` でマイグレーションを生成してコミットする(DB接続不要)。Neonへの適用は `db:migrate`(要 `DATABASE_URL`)
+- `packages/db` — Drizzleスキーマ(`src/schema.ts`)と接続ファクトリ。`DATABASE_URL` があればNeon、無ければPGlite(WASM Postgres)にフォールバックし、PGlite時は起動時に `migrations/` を自動適用する。スキーマ変更時は `bun run --cwd packages/db db:generate` でマイグレーションを生成してコミットする(DB接続不要)。Neonへの適用は `db:migrate`(要 `DATABASE_URL`)。**PGliteは単一プロセス**なので、`bun run dev` が `.pglite` を掴んでいる間は `ingest` も `db:studio` も待たされて返らない(エラーも出ないので固まったように見える)。DBを直接触る前にdevを止める
 - 認証はBetter Auth。`apps/api/src/auth.ts` でDrizzleアダプタと共に生成し、`src/routes/auth.ts` が `auth.handler` に委譲する(プレフィックスを剥がさずRequestをそのまま渡すこと)。フォームから叩く2本だけ明示ルートで宣言し、残りは `.all('/api/auth/*')` で丸ごと委譲する。認証必須エンドポイントはルート定義に `{ requireSession: true }` を付けると `user` / `session` がコンテキストに入り、未ログインなら401で止まる(`app.ts` の `requireSession` マクロ。例: `/me`)。web側は `better-auth/react` の `authClient`(`apps/web/src/lib/auth.ts`)
 - APIのエンドポイントにはスキーマを付ける(Eden Treaty経由でweb側の型精度に直結する)。レスポンスは `t.Object`、**リクエストボディはフォームと共有する `packages/contracts` の valibot スキーマ**(下の規約を参照)。エラー形式は `apps/api/src/errors.ts` の `errors` プラグインが `{ error, message? }` に統一する(プラグイン内のライフサイクルはデフォルトでlocalなので `as: 'global'` が必要)。ただし catch-all 経由でBetter Authが直接返す本文は統一対象外。OpenAPIは `/openapi`(UI)と `/openapi/json`
 - `packages/contracts` — APIとフォームが共有するスキーマ(valibot)。ルートエントリ(`@app/contracts`)は**ブラウザバンドルに入るので valibot 以外を import しない**。`@app/contracts/news` はサーバー専用のサブパスで、`drizzle-valibot` でDrizzleスキーマからレスポンススキーマを**派生**させる(webはEden経由で型だけを受け取る)。派生時は必ず pick/omit で公開フィールドを明示し、DBの内部カラム(sourceId / fetchedAt等)をAPIに漏らさない。日時はISO文字列で運ぶ
